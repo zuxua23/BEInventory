@@ -4,6 +4,7 @@ public class ItemDto
 {
     public string ItemName { get; set; } = null!;
     public string? ItemDesc { get; set; }
+    public int MinimumStock { get; set; }
 }
 
 public class ItemResponseDto
@@ -12,6 +13,7 @@ public class ItemResponseDto
     public string ItemId { get; set; } = null!;
     public string ItemName { get; set; } = null!;
     public string? ItemDesc { get; set; }
+    public int MinimumStock { get; set; }
 }
 public class ItemListDto
 {

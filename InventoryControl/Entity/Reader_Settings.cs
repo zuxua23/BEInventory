@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using InventoryControl.Models;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace InventoryControl.Entity;
@@ -12,6 +13,7 @@ public class ReaderSettings
 
     [Required]
     [Column("reader_id")]
+    [MaxLength(36)]
     public string ReaderId { get; set; }
 
     [Column("antenna_no")]
@@ -26,19 +28,15 @@ public class ReaderSettings
     [Column("sensitivity")]
     public double Sensitivity { get; set; }
 
-    [Column("search_mode")]
-    public string SearchMode { get; set; } = "DualTarget";
-
-    [Column("session")]
-    public string Session { get; set; } = "S2";
-
     [Column("created_by")]
+    [MaxLength(50)]
     public string? CreatedBy { get; set; }
 
     [Column("created_at")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     [Column("updated_by")]
+    [MaxLength(50)]
     public string? UpdatedBy { get; set; }
 
     [Column("updated_at")]

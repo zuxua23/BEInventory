@@ -22,6 +22,22 @@ public class PrintTagRegisController: ControllerBase
         _service = service;
     }
 
+    [HttpGet]
+    [AuthorizePermissionHybrid("TAG_GET")]
+    public async Task<IActionResult> GetAll()
+    {
+        var data = await _service.GetAllAsync();
+        return Ok(data);
+    }
+
+    [HttpGet("status-count")]
+    [AuthorizePermissionHybrid("TAG_GET")]
+    public async Task<IActionResult> GetTagStatusCount()
+    {
+        var data = await _service.GetTagStatusCountAsync();
+        return Ok(data);
+    }
+
     [HttpPost("print")]
     [AuthorizePermissionHybrid("TAG_PRINT")]
     public async Task<IActionResult> Print([FromBody] List<PrintTagDto> dto)
@@ -76,10 +92,5 @@ public class PrintTagRegisController: ControllerBase
     }
 
 
-    [HttpGet]
-    public async Task<IActionResult> GetAll()
-    {
-        var data = await _service.GetAllAsync();
-        return Ok(data);
-    }
+
 }

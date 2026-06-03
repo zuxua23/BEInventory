@@ -1,9 +1,6 @@
 ﻿using InventoryControl.DTO;
-using InventoryControl.Entity;
-using InventoryControl.Service.Implementations;
 using InventoryControl.Service.Interfaces;
 using InventoryControl.Utility;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace InventoryControl.Controllers;
@@ -65,5 +62,40 @@ public class ReaderApiController : ControllerBase
         var deletedBy = HttpContext.Session.GetString("UserId") ?? "system";
         await _service.DeleteAsync(id, deletedBy);
         return Ok(new { message = "Reader berhasil dihapus" });
+    }
+
+    [HttpGet("setting")]
+    public async Task<IActionResult> GetSetting(string readerId)
+    {
+        if (string.IsNullOrWhiteSpace(readerId))
+        {
+            return BadRequest("Reader is required");
+        }
+
+        var data = await _service.GetReaderSettingAsync(readerId);
+
+        return Ok(data);
+    }
+
+    [HttpPost("setting")]
+    public async Task<IActionResult> SaveSetting(ReaderSettingDto dto)
+    {
+        if (dto == null || string.IsNullOrWhiteSpace(dto.ReaderId))
+        {
+            return BadRequest("Reader is required");
+        }
+        var user = HttpContext.Session.GetString("UserId") ?? "system";
+
+        await _service.SaveReaderSettingAsync(dto, user);
+
+        return Ok("Reader setting saved");
+    }
+
+    [HttpGet("advanced-setting")]
+    public async Task<IActionResult> GetAdvancedSetting()
+    {
+        var data = await _service.GetRfidAdvancedSettingAsync();
+
+        return Ok(data);
     }
 }

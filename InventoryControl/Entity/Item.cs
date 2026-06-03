@@ -28,6 +28,10 @@ public class Item
     public string? Description { get; set; }
 
     [Required]
+    [Column("minimum_stock")]
+    public int MinimumStock { get; set; }
+
+    [Required]
     [Column("created_by")]
     [MaxLength(50)]
     public string CreatedBy { get; set; }

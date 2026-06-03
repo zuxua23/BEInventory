@@ -9,6 +9,7 @@ public interface IPrintTagRegisService
     Task RegisterAsync(TagRegistrationDto dto, string user);
     Task<List<PrintHistoryResponseDto>> GetAvailableTagsAsync();
     Task<List<TagResponseDto>> GetAllAsync();
+    Task<TagStatusCountDto> GetTagStatusCountAsync();
     Task<List<StockResponseDto>> GetStockPerItemAsync();
     Task<StockQRDto?> GetByQRAsync(string tagId);
 }

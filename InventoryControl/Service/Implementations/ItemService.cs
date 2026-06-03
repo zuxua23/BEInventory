@@ -32,7 +32,8 @@ public class ItemService : IItemService
                     Id = x.Id,
                     ItemId = x.ItmId,
                     ItemName = x.Name,
-                    ItemDesc = x.Description
+                    ItemDesc = x.Description,
+                    MinimumStock = x.MinimumStock
                 })
                 .ToListAsync();
 
@@ -68,7 +69,8 @@ public class ItemService : IItemService
                     Id = x.Id,
                     ItemId = x.ItmId,
                     ItemName = x.Name,
-                    ItemDesc = x.Description
+                    ItemDesc = x.Description,
+                    MinimumStock = x.MinimumStock
                 })
                 .FirstOrDefaultAsync();
 
@@ -106,6 +108,11 @@ public class ItemService : IItemService
                 $"Creating new item with name '{dto.ItemName}'.",
                 createdBy
             );
+
+            if ( dto.MinimumStock < 0)
+            {
+                throw new Exception("Stock threshold cannot be negative.");
+            }
 
             var lastItem = await _db.Items
                  .IgnoreQueryFilters()
@@ -150,6 +157,7 @@ public class ItemService : IItemService
                 ItmId = newItemId,
                 Name = dto.ItemName,
                 Description = dto.ItemDesc,
+                MinimumStock = dto.MinimumStock,
                 CreatedBy = createdBy,
                 CreatedAt = DateTime.UtcNow,
                 IsDelete = false
@@ -212,10 +220,16 @@ public class ItemService : IItemService
                 );
             }
 
+            if (dto.MinimumStock < 0)
+            {
+                throw new Exception("Stock threshold cannot be negative.");
+            }
+
             var oldName = item.Name;
 
             item.Name = dto.ItemName;
             item.Description = dto.ItemDesc;
+            item.MinimumStock = dto.MinimumStock;
             item.UpdatedBy = updatedBy;
             item.UpdatedAt = DateTime.UtcNow;
 

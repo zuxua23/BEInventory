@@ -75,6 +75,46 @@ public class PickingListService : IPickingListService
         }
     }
 
+
+    public async Task<DOStatusCountDto> GetDOStatusCountAsync()
+    {
+        try
+        {
+            DailyFileLogger.Info("Retrieving delivery order count by status.");
+
+            var data = await _db.DOs
+                .AsNoTracking()
+                .Where(x => !x.IsDelete)
+                .GroupBy(x => 1)
+                .Select(g => new DOStatusCountDto
+                {
+                    Draft = g.Count(x => x.Status == DoStatus.DRAFT),
+
+                    Preparation = g.Count(x => x.Status == DoStatus.PREPARATION),
+
+                    Completed = g.Count(x => x.Status == DoStatus.COMPLETED),
+
+                    Active = g.Count(x =>
+                        x.Status == DoStatus.DRAFT ||
+                        x.Status == DoStatus.PREPARATION),
+
+                    Total = g.Count()
+                })
+                .FirstOrDefaultAsync();
+
+            return data ?? new DOStatusCountDto();
+        }
+        catch (Exception ex)
+        {
+            DailyFileLogger.Error(
+                "An error occurred while retrieving delivery order count by status.",
+                ex
+            );
+
+            throw;
+        }
+    }
+
     public async Task<DO?> GetByIdAsync(string id)
     {
         try

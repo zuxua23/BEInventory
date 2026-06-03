@@ -225,6 +225,10 @@ namespace InventoryControl.Migrations
                         .HasColumnType("nvarchar(10)")
                         .HasColumnName("itm_id");
 
+                    b.Property<int>("MinimumStock")
+                        .HasColumnType("int")
+                        .HasColumnName("minimum_stock");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -403,6 +407,10 @@ namespace InventoryControl.Migrations
                         .HasColumnType("nvarchar(50)")
                         .HasColumnName("created_by");
 
+                    b.Property<int>("DuplicateScanInterval")
+                        .HasColumnType("int")
+                        .HasColumnName("duplicate_scan_interval");
+
                     b.Property<string>("IpAddress")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -431,6 +439,18 @@ namespace InventoryControl.Migrations
                         .HasColumnType("nvarchar(30)")
                         .HasColumnName("reader_id");
 
+                    b.Property<string>("SearchMode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("search_mode");
+
+                    b.Property<string>("Session")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
+                        .HasColumnName("session");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -454,6 +474,63 @@ namespace InventoryControl.Migrations
                         .IsUnique();
 
                     b.ToTable("tb_Reader");
+                });
+
+            modelBuilder.Entity("InventoryControl.Entity.ReaderSettings", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("id");
+
+                    b.Property<int>("AntennaNo")
+                        .HasColumnType("int")
+                        .HasColumnName("antenna_no");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("created_by");
+
+                    b.Property<bool>("IsDelete")
+                        .HasColumnType("bit")
+                        .HasColumnName("isDelete");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_enabled");
+
+                    b.Property<string>("ReaderId")
+                        .IsRequired()
+                        .HasMaxLength(36)
+                        .HasColumnType("nvarchar(36)")
+                        .HasColumnName("reader_id");
+
+                    b.Property<double>("Sensitivity")
+                        .HasColumnType("float")
+                        .HasColumnName("sensitivity");
+
+                    b.Property<double>("TxPower")
+                        .HasColumnType("float")
+                        .HasColumnName("tx_power");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReaderId");
+
+                    b.ToTable("tb_Reader_Settings");
                 });
 
             modelBuilder.Entity("InventoryControl.Entity.Role", b =>
@@ -928,6 +1005,17 @@ namespace InventoryControl.Migrations
                         .IsRequired();
 
                     b.Navigation("LocationNavigation");
+                });
+
+            modelBuilder.Entity("InventoryControl.Entity.ReaderSettings", b =>
+                {
+                    b.HasOne("InventoryControl.Entity.Reader", "Reader")
+                        .WithMany()
+                        .HasForeignKey("ReaderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Reader");
                 });
 
             modelBuilder.Entity("InventoryControl.Entity.Role_Permission", b =>

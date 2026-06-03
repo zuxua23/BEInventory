@@ -175,9 +175,9 @@
 
 .dash-main-grid {
     display: grid;
-    grid-template-columns: 2.3fr 2.7fr;
+    grid-template-columns: 1.15fr 1fr;
     gap: 24px;
-    align-items: stretch;
+    align-items: start;
 }
 
 .dash-left-col,
@@ -264,7 +264,7 @@
 
 /* Special Card */
 .dash-card-recent {
-    height: 460px;
+    height: 490px;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -425,14 +425,15 @@
 
 .dash-status-users-row {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
     gap: 18px;
 }
 
 .dash-status-content {
     padding: 18px 20px;
-    display: flex;
+    display: grid;
     flex-direction: column;
+    grid-template-columns: repeat(3, 1fr);
     gap: 16px;
 }
 
@@ -440,6 +441,10 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+}
+
+.dash-status-height {
+    min-height: auto;
 }
 
 .dash-status-label {
@@ -521,12 +526,18 @@
 
 .dash-chart-card {
     flex: 1;
+    min-height: 410px;
+}
+
+.dash-chart-card-tag {
+    flex: 1;
+    min-height: 510px;
 }
 
 .dash-stock-chart {
     position: relative;
-    height: 420px;
-    padding: 20px;
+    height: 320px;
+    padding: 16px 20px;
     margin-top: 8px;
 }
 
@@ -546,8 +557,8 @@
 
 /* Stock Total */
 .dash-stock-total {
-    margin-top: 24px;
-    padding: 16px;
+    margin-top: 12px;
+    padding: 12px;
     border-radius: 16px;
     text-align: center;
     background: #f8fafc;
@@ -562,7 +573,7 @@
 }
 
 .dash-stock-total-value {
-    font-size: 32px;
+    font-size: 24px;
     font-weight: 700;
     line-height: 1;
     color: #0f172a;
@@ -570,10 +581,20 @@
 
 .dash-stock-total-sub {
     margin-top: 8px;
-    font-size: 12px;
-    color: #94a3b8;
+    font-size: 18px;
+    color: #0f172a;
+}
+.dash-stock-chart canvas {
+    max-height: 362px;
 }
 
+.dash-chart-compact {
+    height: 405px;
+}
+
+.dash-chart-compact canvas {
+    max-height: 252px;
+}
 /* =========================================================
    BADGE
 ========================================================= */

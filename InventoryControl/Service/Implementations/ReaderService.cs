@@ -1,20 +1,26 @@
 ﻿namespace InventoryControl.Service.Implementations;
 
-using DocumentFormat.OpenXml.Spreadsheet;
 using InventoryControl.Database;
 using InventoryControl.DTO;
 using InventoryControl.Entity;
+using InventoryControl.Models;
 using InventoryControl.Service.Interfaces;
 using InventoryControl.Utility;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 public class ReaderService : IReaderService
 {
     private readonly AppDBContext _db;
+    private readonly RfidOptionsModel _rfidOptions;
 
-    public ReaderService(AppDBContext db)
+    public ReaderService(
+        AppDBContext db,
+        IOptions<RfidOptionsModel> rfidOptions
+    )
     {
         _db = db;
+        _rfidOptions = rfidOptions.Value;
     }
 
     public async Task<List<ReaderResponseDto>> GetAllAsync()
@@ -107,10 +113,7 @@ public class ReaderService : IReaderService
         }
     }
 
-    public async Task CreateAsync(
-        ReaderDto dto,
-        string createdBy
-    )
+    public async Task CreateAsync(ReaderDto dto, string createdBy)
     {
         try
         {
@@ -187,6 +190,9 @@ public class ReaderService : IReaderService
                 Name = dto.RdrName,
                 IpAddress = dto.IpAddress,
                 Status = "READY",
+                SearchMode = ReaderSearchMode.DualTarget,
+                Session = ReaderSession.S2,
+                DuplicateScanInterval = 2,
                 CreatedBy = createdBy,
                 CreatedAt = DateTime.UtcNow,
                 IsDelete = false
@@ -202,15 +208,14 @@ public class ReaderService : IReaderService
                     ReaderId = reader.Id,
                     AntennaNo = i,
                     IsEnabled = i == 1,
-                    TxPower = 30,
+                    TxPower = 20,
                     Sensitivity = -70,
-                    SearchMode = "DualTarget",
-                    Session = "S2",
                     CreatedBy = createdBy,
                     CreatedAt = DateTime.UtcNow,
                     IsDelete = false
                 });
             }
+
             await _db.SaveChangesAsync();
 
             DailyFileLogger.Info(
@@ -239,11 +244,7 @@ public class ReaderService : IReaderService
         }
     }
 
-    public async Task UpdateAsync(
-        string id,
-        ReaderDto dto,
-        string updatedBy
-    )
+    public async Task UpdateAsync(string id, ReaderDto dto, string updatedBy)
     {
         try
         {
@@ -426,5 +427,173 @@ public class ReaderService : IReaderService
 
             throw;
         }
+    }
+
+    public async Task<ReaderSettingDto> GetReaderSettingAsync(string readerId)
+    {
+        try
+        {
+            var reader = await _db.Readers
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x =>
+                    x.Id == readerId &&
+                    !x.IsDelete
+                );
+
+            if (reader == null)
+                throw new Exception("Reader not found.");
+
+            var antennas = await _db.ReaderSettings
+                .AsNoTracking()
+                .Where(x =>
+                    x.ReaderId == readerId &&
+                    !x.IsDelete
+                )
+                .OrderBy(x => x.AntennaNo)
+                .Select(x => new ReaderSettingItemDto
+                {
+                    AntennaNo = x.AntennaNo,
+                    IsEnabled = x.IsEnabled,
+                    TxPower = x.TxPower,
+                    Sensitivity = x.Sensitivity
+                })
+                .ToListAsync();
+
+            return new ReaderSettingDto
+            {
+                ReaderId = reader.Id,
+                SearchMode = reader.SearchMode,
+                Session = reader.Session,
+                DuplicateScanInterval = reader.DuplicateScanInterval <= 0
+                    ? 2
+                    : reader.DuplicateScanInterval,
+                Antennas = antennas
+            };
+        }
+        catch (Exception ex)
+        {
+            DailyFileLogger.Error(
+                $"Failed to retrieve reader setting. ReaderId='{readerId}'.",
+                ex
+            );
+
+            throw;
+        }
+    }
+
+    public async Task SaveReaderSettingAsync(ReaderSettingDto dto,string user)
+    {
+        try
+        {
+            DailyFileLogger.Info(
+                $"Updating reader setting. ReaderId='{dto.ReaderId}'.",
+                user
+            );
+
+            if (dto == null)
+                throw new Exception("Reader setting data is required.");
+
+            if (string.IsNullOrWhiteSpace(dto.ReaderId))
+                throw new Exception("Reader is required.");
+
+            if (dto.Antennas == null || !dto.Antennas.Any())
+                throw new Exception("Antenna setting is required.");
+
+            if (!dto.Antennas.Any(x => x.IsEnabled))
+                throw new Exception("At least one antenna must be enabled.");
+
+            var reader = await _db.Readers
+                .FirstOrDefaultAsync(x =>
+                    x.Id == dto.ReaderId &&
+                    !x.IsDelete
+                );
+
+            if (reader == null)
+                throw new Exception("Reader not found.");
+
+
+            reader.SearchMode = dto.SearchMode;
+            reader.Session = dto.Session;
+            reader.DuplicateScanInterval =
+                dto.DuplicateScanInterval <= 0
+                    ? 2
+                    : dto.DuplicateScanInterval;
+
+            reader.UpdatedBy = user;
+            reader.UpdatedAt = DateTime.UtcNow;
+
+            var settings =
+                await _db.ReaderSettings
+                    .Where(x =>
+                        x.ReaderId == dto.ReaderId &&
+                        !x.IsDelete
+                    )
+                    .ToListAsync();
+
+            foreach (var antenna in dto.Antennas)
+            {
+                var setting =
+                    settings.FirstOrDefault(x =>
+                        x.AntennaNo ==
+                        antenna.AntennaNo
+                    );
+
+                if (setting == null)
+                {
+                    setting =
+                        new ReaderSettings
+                        {
+                            Id = Guid.NewGuid().ToString(),
+                            ReaderId = dto.ReaderId,
+                            AntennaNo = antenna.AntennaNo,
+                            CreatedBy = user,
+                            CreatedAt = DateTime.UtcNow
+                        };
+
+                    _db.ReaderSettings.Add(
+                        setting
+                    );
+                }
+
+
+                setting.IsEnabled = antenna.IsEnabled;
+                setting.TxPower = antenna.TxPower;
+                setting.Sensitivity = antenna.Sensitivity;
+                setting.UpdatedBy = user;
+                setting.UpdatedAt = DateTime.UtcNow;
+            }
+
+            await _db.SaveChangesAsync();
+
+            DailyFileLogger.Audit(
+                action: "UPDATE_READER_SETTING",
+                entity: "READER",
+                entityId: dto.ReaderId,
+                performedBy: user,
+                description:
+                    $"Updated antenna settings."
+            );
+        }
+        catch (Exception ex)
+        {
+            DailyFileLogger.Error(
+                $"Failed to update reader setting. ReaderId='{dto.ReaderId}'.",
+                ex,
+                user
+            );
+
+            throw;
+        }
+    }
+    public Task<RfidAdvancedSettingDto> GetRfidAdvancedSettingAsync()
+    {
+        var data = new RfidAdvancedSettingDto
+        {
+            ConnectionRetry = _rfidOptions.ConnectionRetry,
+            RetryDelayMs = _rfidOptions.RetryDelayMs,
+            CacheTTLSeconds = _rfidOptions.CacheTTLSeconds
+        };
+
+        return Task.FromResult(data);
     }
 }

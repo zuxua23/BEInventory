@@ -141,4 +141,6 @@ public class StockOutController : ControllerBase
 
         return Ok(result);
     }
+
+
 }

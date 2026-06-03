@@ -536,40 +536,70 @@ public class PrintTagRegisService : IPrintTagRegisService
         }
     }
 
+    public async Task<TagStatusCountDto> GetTagStatusCountAsync()
+    {
+        try
+        {
+            DailyFileLogger.Info("Retrieving tag count by status.");
+
+            var data = await _db.Tags
+                .AsNoTracking()
+                .Where(t => !t.IsDelete)
+                .GroupBy(t => 1)
+                .Select(g => new TagStatusCountDto
+                {
+                    InStock = g.Count(t =>
+                        t.Status == TagStatus.IN_STOCK),
+
+                    Reserved = g.Count(t =>
+                        t.Status == TagStatus.RESERVED ||
+                        t.Status == TagStatus.ALLOCATED),
+
+                    Out = g.Count(t =>
+                        t.Status == TagStatus.OUT),
+
+                    Others = g.Count(t =>
+                        t.Status == TagStatus.PRINTED ||
+                        t.Status == TagStatus.STANDBY),
+
+                    Total = g.Count()
+                })
+                .FirstOrDefaultAsync();
+
+            return data ?? new TagStatusCountDto();
+        }
+        catch (Exception ex)
+        {
+            DailyFileLogger.Error(
+                "Failed to retrieve tag count by status.",
+                ex
+            );
+
+            throw;
+        }
+    }
+
     public async Task<List<StockResponseDto>> GetStockPerItemAsync()
     {
         try
         {
             DailyFileLogger.Info("Retrieving stock summary.");
 
-            var data = await _db.Tags
+            var data = await _db.Items
                 .AsNoTracking()
-                .Where(t =>
-                    !t.IsDelete &&
-                    t.Status == TagStatus.IN_STOCK
-                )
-                .GroupBy(t =>
-                    new
-                    {
-                        t.ItemId,
-                        t.Item.Name
-                    }
-                )
-                .Select(g =>
-                    new StockResponseDto
-                    {
-                        ItemId =
-                            g.Key.ItemId,
-
-                        ItemName =
-                            g.Key.Name,
-
-                        TotalStock =
-                            g.Count()
-                    }
-                )
-                .OrderBy(x =>
-                    x.ItemName)
+                .Where(i => !i.IsDelete)
+                .Select(i => new StockResponseDto
+                {
+                    ItemId = i.Id,
+                    ItemName = i.Name,
+                    TotalStock = _db.Tags.Count(t =>
+                        !t.IsDelete &&
+                        t.ItemId == i.Id &&
+                        t.Status == TagStatus.IN_STOCK
+                    ),
+                    MinimumStock = i.MinimumStock
+                })
+                .OrderBy(x => x.ItemName)
                 .ToListAsync();
 
             DailyFileLogger.Info($"Retrieved stock summary for {data.Count} item(s).");
@@ -579,7 +609,6 @@ public class PrintTagRegisService : IPrintTagRegisService
         catch (Exception ex)
         {
             DailyFileLogger.Error("Failed to retrieve stock summary.", ex);
-
             throw;
         }
     }

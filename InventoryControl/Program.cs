@@ -1,11 +1,10 @@
 ﻿using InventoryControl.Database;
 using InventoryControl.Database.Seeder;
+using InventoryControl.Models;
 using InventoryControl.Routes;
 using InventoryControl.Utility;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using Newtonsoft.Json;
 using System.Text;
 using System.Text.Json.Serialization;
 
@@ -30,6 +29,9 @@ builder.Services.AddScoped<JwtTokenHelper>();
 builder.Services.AddScoped<InventoryLockFilter>();
 builder.Services.AddSingleton<ImpinjReaderService>();
 builder.Services.AddSingleton<ConfigService>();
+builder.Services.Configure<RfidOptionsModel>(
+    builder.Configuration.GetSection("RFID")
+);
 #endregion
 
 #region SESSION CONFIG 

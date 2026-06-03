@@ -4,10 +4,10 @@ public enum TagStatus
 {
     PRINTED,
     STANDBY,
+    IN_STOCK,
     ALLOCATED,
     RESERVED,
-    OUT,
-    IN_STOCK
+    OUT
 }
 
 public enum DoStatus
@@ -19,20 +19,20 @@ public enum DoStatus
 
 public enum TransactionType
 {
-    STOCK_PREPARATION,
     STOCK_IN,
+    STOCK_PREPARATION,
     STOCK_OUT,
     STOCK_TAKING_FINALIZE
 }
 
 public enum HistoryType
 {
-    STOCK_IN,
-    STOCK_OUT,
-    STOCK_PREPARATION,
-    STOCK_ADJUSTMENT,
     PRINT,
-    REGISTER_TAG
+    REGISTER_TAG,
+    STOCK_IN,
+    STOCK_PREPARATION,
+    STOCK_OUT,
+    STOCK_ADJUSTMENT
 }
 
 
@@ -48,4 +48,16 @@ public enum TakingAction
     FOUND,
     ADD_MANUAL,
     REMOVE
+}
+public enum ReaderSearchMode
+{
+    SingleTarget,
+    DualTarget
+}
+public enum ReaderSession
+{
+    S0,
+    S1,
+    S2,
+    S3
 }

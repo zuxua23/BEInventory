@@ -38,3 +38,12 @@ public class DOTagResponseDto
 
     public string EpcTag { get; set; }
 }
+
+public class DOStatusCountDto
+{
+    public int Draft { get; set; }
+    public int Preparation { get; set; }
+    public int Completed { get; set; }
+    public int Active { get; set; }
+    public int Total { get; set; }
+}

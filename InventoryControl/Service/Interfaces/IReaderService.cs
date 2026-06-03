@@ -9,4 +9,7 @@ public interface IReaderService
     Task CreateAsync(ReaderDto dto, string createdBy);
     Task UpdateAsync(string id, ReaderDto dto, string updatedBy);
     Task DeleteAsync(string id, string deletedBy);
+    Task<ReaderSettingDto> GetReaderSettingAsync(string readerId);
+    Task SaveReaderSettingAsync(ReaderSettingDto dto,string user);
+    Task<RfidAdvancedSettingDto> GetRfidAdvancedSettingAsync();
 }

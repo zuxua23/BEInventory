@@ -65,6 +65,16 @@ public class AppDBContext : DbContext
             .HasConversion<string>()
             .HasMaxLength(30);
 
+        modelBuilder.Entity<Reader>()
+            .Property(x => x.SearchMode)
+            .HasConversion<string>()
+            .HasMaxLength(30);
+
+        modelBuilder.Entity<Reader>()
+            .Property(x => x.Session)
+            .HasConversion<string>()
+            .HasMaxLength(10);
+
         //FOR UNIQUE INDEX
         modelBuilder.Entity<Tag>()
             .HasIndex(x => x.TagId)

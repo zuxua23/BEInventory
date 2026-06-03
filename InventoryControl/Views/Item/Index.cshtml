@@ -79,6 +79,8 @@
                                                     <th class="text-nowrap">Item ID</th>
                                                     <th>Item Name</th>
                                                     <th>Description</th>
+                                                    <th>Critical Stock</th>
+                                                    <th>Minimum Stock</th>
                                                     @if (canUpdate || canDelete)
                                                     {
                                                         <th class="text-center" width="160">Actions</th>
@@ -127,6 +129,14 @@
                             <textarea name="description" class="form-control"></textarea>
                         </div>
 
+                        <div class="form-group">
+                            <label>
+                                <i class="fas fa-box-open text-muted mr-2"></i>
+                                Minimum Stock <span class="text-danger">*</span>
+                            </label>
+                            <input type="number" name="minimumStock" class="form-control" min="0" required>
+                        </div>
+
                     </div>
 
                     <div class="modal-footer">
@@ -171,6 +181,7 @@
                     { data: "itemId" },
                     { data: "itemName" },
                     { data: "itemDesc" },
+                    { data: "minimumStock" },
                     Table.action(renderAction, canUpdate || canDelete)
                 ]
             });
@@ -205,8 +216,14 @@
 
             const payload = {
                 itemName: e.target.itemName.value,
-                itemDesc: e.target.description.value
+                itemDesc: e.target.description.value,
+                minimumStock: parseInt(e.target.minimumStock.value)
             };
+
+            if ( payload.minimumStock < 0) {
+                Alert.error("Stock threshold cannot be negative");
+                return;
+            }
 
             const res = await Api.post("/api/item", payload);
 

@@ -1,4 +1,6 @@
-﻿namespace InventoryControl.DTO;
+﻿using InventoryControl.Models;
+
+namespace InventoryControl.DTO;
 
 public class ReaderDto
 {
@@ -29,6 +31,9 @@ public class ReaderScanDto
 public class ReaderSettingDto
 {
     public string ReaderId { get; set; }
+    public ReaderSearchMode SearchMode { get; set; } = ReaderSearchMode.DualTarget;
+    public ReaderSession Session { get; set; } = ReaderSession.S2;
+    public int DuplicateScanInterval { get; set; } = 2;
     public List<ReaderSettingItemDto> Antennas { get; set; } = new();
 }
 
@@ -38,6 +43,11 @@ public class ReaderSettingItemDto
     public bool IsEnabled { get; set; }
     public double TxPower { get; set; }
     public double Sensitivity { get; set; }
-    public string SearchMode { get; set; }
-    public string Session { get; set; }
+}
+
+public class RfidAdvancedSettingDto
+{
+    public int ConnectionRetry { get; set; }
+    public int RetryDelayMs { get; set; }
+    public int CacheTTLSeconds { get; set; }
 }

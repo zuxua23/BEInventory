@@ -42,6 +42,8 @@ public class StockResponseDto
     public string ItemId { get; set; }
     public string ItemName { get; set; }
     public int TotalStock { get; set; }
+    public int CriticalStock { get; set; }
+    public int MinimumStock { get; set; }
 }
 
 public class StockQRDto
@@ -50,4 +52,18 @@ public class StockQRDto
     public string? ItemName { get; set; }
     public string? Location { get; set; }
     public int TotalStock { get; set; }
+}
+
+public class TagStatusCountDto
+{
+    public int InStock { get; set; }
+    public int Reserved { get; set; }
+    public int Out { get; set; }
+    public int Others { get; set; }
+    public int Total { get; set; }
+}
+
+public class PrinterSettingDto
+{
+    public string PrinterName { get; set; } = string.Empty;
 }

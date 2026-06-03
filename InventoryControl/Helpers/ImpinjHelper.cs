@@ -1,7 +1,11 @@
 ﻿using Impinj.OctaneSdk;
+using InventoryControl.Database;
 using InventoryControl.DTO;
+using InventoryControl.Models;
 using InventoryControl.Service.Interfaces;
 using InventoryControl.Utility;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using System.Collections.Concurrent;
 
 using static InventoryControl.Service.Implementations.StockOutService;
@@ -9,28 +13,23 @@ using static InventoryControl.Service.Implementations.StockOutService;
 public class ImpinjReaderService
 {
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly RfidOptionsModel _rfidOptions;
 
-    private readonly ConcurrentDictionary<string, ImpinjReader>
-        _readers = new();
+    private readonly ConcurrentDictionary<string, ImpinjReader> _readers = new();
+    private readonly ConcurrentDictionary<string, DateTime> _tagCache = new();
+    private readonly ConcurrentDictionary<string, int> _duplicateScanIntervals = new();
 
-    private readonly ConcurrentDictionary<string, DateTime>
-        _tagCache = new();
-
-    private const double RSSI_THRESHOLD = -70;
-
-    private const int CACHE_TTL_SECONDS = 10;
 
     public ImpinjReaderService(
-        IServiceScopeFactory scopeFactory
+        IServiceScopeFactory scopeFactory,
+        IOptions<RfidOptionsModel> rfidOptions
     )
     {
         _scopeFactory = scopeFactory;
+        _rfidOptions = rfidOptions.Value;
     }
 
-    public async Task StartReader(
-        string readerId,
-        string ip
-    )
+    public async Task StartReader(string readerId, string ip)
     {
         try
         {
@@ -46,10 +45,38 @@ public class ImpinjReaderService
 
                 return;
             }
+            using var scope = _scopeFactory.CreateScope();
+
+            var db = scope.ServiceProvider.GetRequiredService<AppDBContext>();
+
+            var readerData = await db.Readers
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x =>
+                    x.Id == readerId &&
+                    !x.IsDelete
+                );
+
+            if (readerData == null)
+                throw new Exception("Reader not found.");
+
+            var antennaSettings = await db.ReaderSettings
+                .AsNoTracking()
+                .Where(x =>
+                    x.ReaderId == readerId &&
+                    !x.IsDelete
+                )
+                .OrderBy(x => x.AntennaNo)
+                .ToListAsync();
+
+            if (!antennaSettings.Any())
+                throw new Exception("Reader antenna setting not found.");
+
+            if (!antennaSettings.Any(x => x.IsEnabled))
+                throw new Exception("At least one antenna must be enabled.");
 
             var reader = new ImpinjReader();
 
-            int retry = 3;
+            int retry = _rfidOptions.ConnectionRetry;
 
             while (retry-- > 0)
             {
@@ -83,26 +110,51 @@ public class ImpinjReaderService
                         throw;
                     }
 
-                    await Task.Delay(1000);
+                    await Task.Delay(_rfidOptions.RetryDelayMs);
                 }
             }
 
-            var settings =
-                reader.QueryDefaultSettings();
+            var settings = reader.QueryDefaultSettings();
 
-            settings.Antennas.GetAntenna(1).IsEnabled = true;
-            settings.Antennas.GetAntenna(1).TxPowerInDbm = 10;
+            foreach (var ant in antennaSettings)
+            {
+                var antenna = settings.Antennas.GetAntenna(
+                    (ushort)ant.AntennaNo
+                );
 
-            settings.Report.Mode =
-                ReportMode.Individual;
+                antenna.IsEnabled = ant.IsEnabled;
 
-            settings.Report
-                .IncludeAntennaPortNumber =
-                    true;
+                if (!ant.IsEnabled)
+                    continue;
 
-            settings.Report
-                .IncludeFirstSeenTime =
-                    true;
+                antenna.TxPowerInDbm = ant.TxPower;
+                antenna.RxSensitivityInDbm = ant.Sensitivity;
+            }
+
+            settings.SearchMode = readerData.SearchMode switch
+            {
+                ReaderSearchMode.SingleTarget => SearchMode.SingleTarget,
+                ReaderSearchMode.DualTarget => SearchMode.DualTarget,
+                _ => SearchMode.DualTarget
+            };
+
+            settings.Session = readerData.Session switch
+            {
+                ReaderSession.S0 => 0,
+                ReaderSession.S1 => 1,
+                ReaderSession.S2 => 2,
+                ReaderSession.S3 => 3,
+                _ => 2
+            };
+
+            settings.Report.Mode = ReportMode.Individual;
+            settings.Report.IncludeAntennaPortNumber = true;
+            settings.Report.IncludeFirstSeenTime = true;
+
+            _duplicateScanIntervals[readerId] =
+                readerData.DuplicateScanInterval <= 0
+                    ? 2
+                    : readerData.DuplicateScanInterval;
 
             reader.ApplySettings(settings);
 
@@ -110,15 +162,11 @@ public class ImpinjReaderService
                 $"RFID reader settings applied successfully. ReaderId='{readerId}'."
             );
 
-            reader.TagsReported +=
-                HandleTagsWrapper;
+            reader.TagsReported += HandleTagsWrapper;
 
             reader.Start();
 
-            _readers.TryAdd(
-                readerId,
-                reader
-            );
+            _readers.TryAdd(readerId, reader);
 
             SystemLogger.Info(
                 $"RFID reader started successfully. ReaderId='{readerId}'."
@@ -143,12 +191,7 @@ public class ImpinjReaderService
                 $"Stopping RFID reader '{readerId}'."
             );
 
-            if (
-                !_readers.TryGetValue(
-                    readerId,
-                    out var reader
-                )
-            )
+            if (!_readers.TryGetValue(readerId, out var reader))
             {
                 SystemLogger.Warn(
                     $"RFID reader '{readerId}' was not found."
@@ -158,25 +201,16 @@ public class ImpinjReaderService
             }
 
             reader.Stop();
-
-            reader.TagsReported -=
-                HandleTagsWrapper;
-
+            reader.TagsReported -= HandleTagsWrapper;
             reader.Disconnect();
 
-            SystemLogger.Info(
-                $"RFID reader stopped successfully. ReaderId='{readerId}'."
-            );
-
-            _readers.TryRemove(
-                readerId,
-                out _
-            );
+            _readers.TryRemove(readerId, out _);
+            _duplicateScanIntervals.TryRemove(readerId, out _);
 
             RfidSession.Remove(readerId);
 
             SystemLogger.Info(
-                $"RFID session removed successfully. ReaderId='{readerId}'."
+                $"RFID reader stopped successfully. ReaderId='{readerId}'."
             );
         }
         catch (Exception ex)
@@ -188,23 +222,17 @@ public class ImpinjReaderService
         }
     }
 
-    private async void HandleTagsWrapper(
-        object sender,
-        TagReport report
-    )
+    private async void HandleTagsWrapper(object sender, TagReport report)
     {
         try
         {
-            var reader =
-                sender as ImpinjReader;
+            var reader = sender as ImpinjReader;
 
             var readerId = _readers
-                .FirstOrDefault(x =>
-                    x.Value == reader
-                )
+                .FirstOrDefault(x => x.Value == reader)
                 .Key;
 
-            if (readerId == null)
+            if (string.IsNullOrWhiteSpace(readerId))
             {
                 SystemLogger.Warn(
                     "RFID tag event received without valid reader session."
@@ -213,10 +241,7 @@ public class ImpinjReaderService
                 return;
             }
 
-            await HandleTags(
-                readerId,
-                report
-            );
+            await HandleTags(readerId, report);
         }
         catch (Exception ex)
         {
@@ -227,17 +252,13 @@ public class ImpinjReaderService
         }
     }
 
-    private async Task HandleTags(
-        string readerId,
-        TagReport report
-    )
+    private async Task HandleTags(string readerId, TagReport report)
     {
         try
         {
-            var doId =
-                RfidSession.Get(readerId);
+            var doId = RfidSession.Get(readerId);
 
-            if (doId == null)
+            if (string.IsNullOrWhiteSpace(doId))
             {
                 SystemLogger.Warn(
                     $"RFID session not found for ReaderId '{readerId}'."
@@ -246,17 +267,12 @@ public class ImpinjReaderService
                 return;
             }
 
-            using var scope =
-                _scopeFactory.CreateScope();
+            using var scope = _scopeFactory.CreateScope();
 
-            var service =
-                scope.ServiceProvider
-                    .GetRequiredService<IStockOutService>();
+            var service = scope.ServiceProvider
+                .GetRequiredService<IStockOutService>();
 
             CleanupCache();
-
-            int processedCount = 0;
-            int skippedCount = 0;
 
             foreach (var tag in report.Tags)
             {
@@ -266,24 +282,22 @@ public class ImpinjReaderService
                     .Trim()
                     .ToUpper();
 
-                if (tag.PeakRssiInDbm < RSSI_THRESHOLD)
-                {
-                    skippedCount++;
-                    continue;
-                }
+                var cacheKey = $"{readerId}:{doId}:{epc}";
+
+                var duplicateInterval =
+                    _duplicateScanIntervals.TryGetValue(readerId, out var interval)
+                        ? interval
+                        : 2;
 
                 if (
-                    _tagCache.ContainsKey(epc) &&
-                    (DateTime.UtcNow - _tagCache[epc]).TotalSeconds < 2
+                    _tagCache.TryGetValue(cacheKey, out var lastScanTime) &&
+                    (DateTime.UtcNow - lastScanTime).TotalSeconds < duplicateInterval
                 )
                 {
-                    skippedCount++;
                     continue;
                 }
 
-                _tagCache[epc] = DateTime.UtcNow;
-
-                processedCount++;
+                _tagCache[cacheKey] = DateTime.UtcNow;
 
                 await service.ScanStockOutAsync(
                     new StockOutResponseDto
@@ -294,9 +308,7 @@ public class ImpinjReaderService
                     },
                     "RFID_SYSTEM"
                 );
-            
             }
-
         }
         catch (Exception ex)
         {
@@ -315,23 +327,15 @@ public class ImpinjReaderService
 
             foreach (var key in _tagCache.Keys)
             {
-                if (
-                    (
-                        DateTime.UtcNow -
-                        _tagCache[key]
-                    ).TotalSeconds >
-                    CACHE_TTL_SECONDS
-                )
+                if (!_tagCache.TryGetValue(key, out var scannedAt))
+                    continue;
+
+                if ((DateTime.UtcNow - scannedAt).TotalSeconds <= _rfidOptions.CacheTTLSeconds)
+                    continue;
+
+                if (_tagCache.TryRemove(key, out _))
                 {
-                    if (
-                        _tagCache.TryRemove(
-                            key,
-                            out _
-                        )
-                    )
-                    {
-                        removedCount++;
-                    }
+                    removedCount++;
                 }
             }
 

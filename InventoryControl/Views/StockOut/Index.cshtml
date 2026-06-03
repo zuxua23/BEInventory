@@ -182,6 +182,11 @@
                                 </div>
 
                                 <div class="card-body d-flex flex-column justify-content-center text-center">
+                                    <button id="settingReaderBtn"
+                                            class="btn btn-info btn-block mb-3"
+                                            onclick="openReaderSetting()">
+                                        <i class="fas fa-cog mr-2"></i>Setting Reader
+                                    </button>
 
                                     <button id="startScanBtn"
                                             class="btn btn-warning btn-block mb-3"
@@ -216,6 +221,135 @@
 
     </div>
 
+    <div class="modal fade" id="readerSettingModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+
+                <div class="modal-header bg-info text-white">
+                    <h5 class="modal-title">
+                        <i class="fas fa-cog mr-2"></i>Reader Setting
+                    </h5>
+                    <button type="button" class="close text-white" data-dismiss="modal">
+                        <span>&times;</span>
+                    </button>
+                </div>
+
+                <div class="modal-body">
+
+                    <ul class="nav nav-tabs mb-3">
+                        <li class="nav-item">
+                            <a class="nav-link active" data-toggle="tab" href="#generalSetting">
+                                General
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" data-toggle="tab" href="#advancedSetting">
+                                Advanced
+                            </a>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content">
+
+                        <div class="tab-pane fade show active" id="generalSetting">
+                            <div class="card mb-3">
+                                <div class="card-header bg-light">
+                                    <strong>Reader Inventory Setting</strong>
+                                </div>
+
+                                <div class="card-body">
+                                    <div class="form-row">
+                                        <div class="form-group col-md-4">
+                                            <label>Search Mode</label>
+                                            <select id="readerSearchMode" class="form-control">
+                                                <option value="SingleTarget">Single Target</option>
+                                                <option value="DualTarget">Dual Target</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="form-group col-md-4">
+                                            <label>Session</label>
+                                            <select id="readerSession" class="form-control">
+                                                <option value="S0">S0</option>
+                                                <option value="S1">S1</option>
+                                                <option value="S2">S2</option>
+                                                <option value="S3">S3</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="form-group col-md-4">
+                                            <label>Duplicate Interval</label>
+                                            <input id="readerDuplicateInterval"
+                                                   type="number"
+                                                   class="form-control"
+                                                   min="1"
+                                                   value="2">
+                                            <small class="text-muted">seconds</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-bordered">
+                                    <thead class="thead-light">
+                                        <tr>
+                                            <th width="100">Antenna</th>
+                                            <th width="100">Use</th>
+                                            <th>Tx Power</th>
+                                            <th>Sensitivity</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="readerSettingBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="tab-pane fade" id="advancedSetting">
+                            <div class="alert alert-warning">
+                                <strong>Warning!</strong>
+                                Advanced setting is applied globally for all RFID readers.
+                                This configuration is loaded from application settings, not per reader.
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group col-md-4">
+                                    <label>Connection Retry</label>
+                                    <input id="advConnectionRetry" class="form-control" readonly>
+                                </div>
+
+                                <div class="form-group col-md-4">
+                                    <label>Retry Delay</label>
+                                    <input id="advRetryDelayMs" class="form-control" readonly>
+                                    <small class="text-muted">milliseconds</small>
+                                </div>
+
+                                <div class="form-group col-md-4">
+                                    <label>Cache TTL</label>
+                                    <input id="advCacheTtlSeconds" class="form-control" readonly>
+                                    <small class="text-muted">seconds</small>
+                                </div>
+                            </div>
+
+                            <small class="text-muted">
+                                To change advanced settings, update appsettings.json.
+                            </small>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" data-dismiss="modal">
+                        Cancel
+                    </button>
+                    <button class="btn btn-primary" onclick="saveReaderSetting()">
+                        <i class="fas fa-save mr-1"></i>Save Setting
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </div>
   
     @Html.Partial("_BaseScript")
 
@@ -287,6 +421,131 @@
         $(document).on('select2:open', () => {
             document.querySelector('.select2-container--open .select2-search__field').focus();
         });
+
+
+        async function openReaderSetting() {
+            const readerId = $("#rdrIdSelect").val();
+
+            if (!readerId) {
+                return Alert.error("Select reader first");
+            }
+
+            await loadReaderSetting(readerId);
+            await loadRfidAdvancedSetting();
+
+            $("#readerSettingModal").modal("show");
+        }
+
+        async function loadReaderSetting(readerId) {
+            const data = await Api.get(`/reader/setting?readerId=${readerId}`);
+
+            if (!data) {
+                return Alert.error("Failed to load reader setting");
+            }
+
+            $("#readerSearchMode").val(data.searchMode || "DualTarget");
+            $("#readerSession").val(data.session || "S2");
+            $("#readerDuplicateInterval").val(data.duplicateScanInterval || 2);
+
+            const antennas = data.antennas || [];
+
+            const tbody = $("#readerSettingBody");
+            tbody.html("");
+
+            for (let i = 1; i <= 4; i++) {
+                const setting = antennas.find(x => x.antennaNo === i) || {
+                    antennaNo: i,
+                    isEnabled: i === 1,
+                    txPower: 30,
+                    sensitivity: -70
+                };
+
+                tbody.append(`
+                    <tr data-antenna="${i}">
+                        <td>
+                            <strong>Antenna ${i}</strong>
+                        </td>
+
+                        <td class="text-center">
+                            <input type="checkbox"
+                                   class="antenna-enabled"
+                                   ${setting.isEnabled ? "checked" : ""}>
+                        </td>
+
+                        <td>
+                            <input type="number"
+                                   class="form-control tx-power"
+                                   value="${setting.txPower}"
+                                   min="0"
+                                   max="32"
+                                   step="0.5">
+                        </td>
+
+                        <td>
+                            <input type="number"
+                                   class="form-control sensitivity"
+                                   value="${setting.sensitivity}"
+                                   step="0.5">
+                        </td>
+                    </tr>
+                `);
+            }
+        }
+
+        async function saveReaderSetting() {
+            const readerId = $("#rdrIdSelect").val();
+
+            if (!readerId) {
+                return Alert.error("Select reader first");
+            }
+
+            const antennas = [];
+
+            $("#readerSettingBody tr").each(function () {
+                const row = $(this);
+
+                antennas.push({
+                    antennaNo: parseInt(row.data("antenna")),
+                    isEnabled: row.find(".antenna-enabled").is(":checked"),
+                    txPower: parseFloat(row.find(".tx-power").val()) || 0,
+                    sensitivity: parseFloat(row.find(".sensitivity").val()) || 0
+                });
+            });
+
+            const dto = {
+                readerId,
+                searchMode: $("#readerSearchMode").val(),
+                session: $("#readerSession").val(),
+                duplicateScanInterval: parseInt($("#readerDuplicateInterval").val()) || 2,
+                antennas
+            };  
+
+            const res = await Api.post("/api/reader/setting", dto);
+
+            if (!res || !res.ok) {
+                return Alert.error(
+                    res?.errorData?.message || "Failed to save reader setting"
+                );
+            }
+
+            $("#readerSettingModal").modal("hide");
+
+            await Alert.success("Reader setting saved successfully");
+        }
+
+
+        async function loadRfidAdvancedSetting() {
+            const data = await Api.get("/api/reader/advanced-setting");
+
+            if (!data) return;
+
+            $("#advConnectionRetry").val(data.connectionRetry);
+            $("#advRetryDelayMs").val(data.retryDelayMs);
+            $("#advCacheTtlSeconds").val(
+                data.cacheTTLSeconds ?? data.cacheTtlSeconds
+            );
+        }
+
 
         async function startScanning() {
             if (isScanning) return;

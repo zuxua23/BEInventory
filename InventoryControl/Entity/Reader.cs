@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using InventoryControl.Models;
+using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -32,6 +33,19 @@ public class Reader
     [Column("ip_address")]
     [MaxLength(20)]
     public string IpAddress { get; set; }
+
+    [Required]
+    [Column("search_mode")]
+    [MaxLength(30)]
+    public ReaderSearchMode SearchMode { get; set; } = ReaderSearchMode.DualTarget;
+
+    [Required]
+    [Column("session")]
+    [MaxLength(10)]
+    public ReaderSession Session { get; set; } = ReaderSession.S2;
+
+    [Column("duplicate_scan_interval")]
+    public int DuplicateScanInterval { get; set; } = 2;
 
     [Column("status")]
     [MaxLength(30)]
