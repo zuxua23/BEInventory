@@ -717,8 +717,8 @@ namespace InventoryControl.Migrations
 
                     b.Property<string>("TagId")
                         .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("nvarchar(10)")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
                         .HasColumnName("tag_id");
 
                     b.Property<DateTime?>("UpdatedAt")
@@ -731,6 +731,9 @@ namespace InventoryControl.Migrations
                         .HasColumnName("updated_by");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("EpcTag")
+                        .IsUnique();
 
                     b.HasIndex("ItemId");
 

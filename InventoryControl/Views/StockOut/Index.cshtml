@@ -279,12 +279,18 @@
 
                                         <div class="form-group col-md-4">
                                             <label>Duplicate Interval</label>
-                                            <input id="readerDuplicateInterval"
-                                                   type="number"
-                                                   class="form-control"
-                                                   min="1"
-                                                   value="2">
-                                            <small class="text-muted">seconds</small>
+
+                                            <div class="input-group">
+                                                <input id="readerDuplicateInterval"
+                                                       type="number"
+                                                       class="form-control"
+                                                       min="1"
+                                                       value="2">
+
+                                                <div class="input-group-append">
+                                                    <span class="input-group-text">sec</span>
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -308,25 +314,35 @@
                             <div class="alert alert-warning">
                                 <strong>Warning!</strong>
                                 Advanced setting is applied globally for all RFID readers.
-                                This configuration is loaded from application settings, not per reader.
+                                Changing this setting will affect all reader connections in this application.
                             </div>
 
                             <div class="form-row">
                                 <div class="form-group col-md-4">
                                     <label>Connection Retry</label>
-                                    <input id="advConnectionRetry" class="form-control" readonly>
+                                    <input id="advConnectionRetry" type="number" class="form-control" min="1">
                                 </div>
 
                                 <div class="form-group col-md-4">
                                     <label>Retry Delay</label>
-                                    <input id="advRetryDelayMs" class="form-control" readonly>
-                                    <small class="text-muted">milliseconds</small>
+                                    <div class="input-group">
+                                        <input id="advRetryDelayMs" type="number" class="form-control" min="1">
+
+                                        <div class="input-group-append">
+                                            <span class="input-group-text">ms</span>
+                                        </div>
+                                    </div>
                                 </div>
 
                                 <div class="form-group col-md-4">
                                     <label>Cache TTL</label>
-                                    <input id="advCacheTtlSeconds" class="form-control" readonly>
-                                    <small class="text-muted">seconds</small>
+                                    <div class="input-group">
+                                        <input id="advCacheTtlSeconds" type="number" class="form-control" min="1">
+
+                                        <div class="input-group-append">
+                                            <span class="input-group-text">sec</span>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
@@ -338,12 +354,13 @@
                     </div>
                 </div>
 
+
                 <div class="modal-footer">
-                    <button class="btn btn-secondary" data-dismiss="modal">
-                        Cancel
+                    <button type="button" class="btn btn-secondary action-btn" data-dismiss="modal">
+                        <i class="fas fa-times mr-1"></i>Cancel
                     </button>
-                    <button class="btn btn-primary" onclick="saveReaderSetting()">
-                        <i class="fas fa-save mr-1"></i>Save Setting
+                    <button type="submit" class="btn btn-primary btn-modern action-btn" onclick="saveReaderSetting()">
+                        <i class="fas fa-save mr-1"></i>Save
                     </button>
                 </div>
 
@@ -437,15 +454,15 @@
         }
 
         async function loadReaderSetting(readerId) {
-            const data = await Api.get(`/reader/setting?readerId=${readerId}`);
+            const data = await Api.get(`/api/reader/setting?readerId=${readerId}`);
 
             if (!data) {
                 return Alert.error("Failed to load reader setting");
             }
 
-            $("#readerSearchMode").val(data.searchMode || "DualTarget");
-            $("#readerSession").val(data.session || "S2");
-            $("#readerDuplicateInterval").val(data.duplicateScanInterval || 2);
+            $("#readerSearchMode").val(data.searchMode);
+            $("#readerSession").val(data.session);
+            $("#readerDuplicateInterval").val(data.duplicateScanInterval);
 
             const antennas = data.antennas || [];
 
@@ -473,30 +490,77 @@
                         </td>
 
                         <td>
-                            <input type="number"
-                                   class="form-control tx-power"
-                                   value="${setting.txPower}"
-                                   min="0"
-                                   max="32"
-                                   step="0.5">
+                            <div class="input-group">
+                                <input type="number"
+                                       class="form-control tx-power"
+                                       value="${setting.txPower}"
+                                       min="0"
+                                       max="32"
+                                       step="0.5"
+                                           ${!setting.isEnabled ? "disabled" : ""}>
+
+                                <div class="input-group-append">
+                                    <span class="input-group-text">dBm</span>
+                                </div>
+                            </div>
                         </td>
 
                         <td>
-                            <input type="number"
-                                   class="form-control sensitivity"
-                                   value="${setting.sensitivity}"
-                                   step="0.5">
+                            <div class="input-group">
+                                <input type="number"
+                                       class="form-control sensitivity"
+                                       value="${setting.sensitivity}"
+                                       step="0.5"
+                                           ${!setting.isEnabled ? "disabled" : ""}>
+
+                                <div class="input-group-append">
+                                    <span class="input-group-text">dBm</span>
+                                </div>
+                            </div>
                         </td>
                     </tr>
                 `);
             }
         }
 
+        $(document).on(
+            "change",
+            ".antenna-enabled",
+            function () {
+
+                const row = $(this).closest("tr");
+
+                const enabled = $(this).is(":checked");
+
+                row.find(".tx-power")
+                    .prop("disabled", !enabled);
+
+                row.find(".sensitivity")
+                    .prop("disabled", !enabled);
+            }
+        );
+
         async function saveReaderSetting() {
             const readerId = $("#rdrIdSelect").val();
 
             if (!readerId) {
                 return Alert.error("Select reader first");
+            }
+
+            const advancedDto = {
+                connectionRetry: parseInt($("#advConnectionRetry").val()),
+                retryDelayMs: parseInt($("#advRetryDelayMs").val()),
+                cacheTTLSeconds: parseInt($("#advCacheTtlSeconds").val())
+            };
+
+            if (
+                isNaN(advancedDto.connectionRetry) ||
+                isNaN(advancedDto.retryDelayMs) ||
+                isNaN(advancedDto.cacheTTLSeconds)
+            ) {
+                return Alert.error(
+                    "Connection Retry, Retry Delay, and Cache TTL are required."
+                );
             }
 
             const antennas = [];
@@ -518,13 +582,24 @@
                 session: $("#readerSession").val(),
                 duplicateScanInterval: parseInt($("#readerDuplicateInterval").val()) || 2,
                 antennas
-            };  
+            };
 
             const res = await Api.post("/api/reader/setting", dto);
 
             if (!res || !res.ok) {
                 return Alert.error(
                     res?.errorData?.message || "Failed to save reader setting"
+                );
+            }
+
+            const advRes = await Api.post(
+                "/advanced-setting",
+                advancedDto
+            );
+
+            if (!advRes || !advRes.ok) {
+                return Alert.error(
+                    advRes?.errorData?.message || "Failed to save advanced setting"
                 );
             }
 
@@ -535,14 +610,18 @@
 
 
         async function loadRfidAdvancedSetting() {
-            const data = await Api.get("/api/reader/advanced-setting");
+            const data = await Api.get("/advanced-setting");
 
-            if (!data) return;
+            if (!data) {
+                return Alert.error("Failed to load advanced setting");
+            }
 
-            $("#advConnectionRetry").val(data.connectionRetry);
-            $("#advRetryDelayMs").val(data.retryDelayMs);
+            $("#advConnectionRetry").val(data.connectionRetry ?? data.ConnectionRetry);
+            $("#advRetryDelayMs").val(data.retryDelayMs ?? data.RetryDelayMs);
             $("#advCacheTtlSeconds").val(
-                data.cacheTTLSeconds ?? data.cacheTtlSeconds
+                data.cacheTTLSeconds ??
+                data.cacheTtlSeconds ??
+                data.CacheTTLSeconds
             );
         }
 
@@ -879,6 +958,17 @@
             renderedTags.clear();
 
             loadItems(doId);
+        });
+
+        $('#readerSettingModal').on('hidden.bs.modal', function () {
+
+            $("#readerSettingBody").empty();
+
+            $("#advConnectionRetry").val("");
+            $("#advRetryDelayMs").val("");
+            $("#advCacheTtlSeconds").val("");
+
+            $('.nav-tabs a[href="#generalSetting"]').tab('show');
         });
 
     </script>

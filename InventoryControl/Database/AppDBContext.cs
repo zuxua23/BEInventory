@@ -80,6 +80,10 @@ public class AppDBContext : DbContext
             .HasIndex(x => x.TagId)
             .IsUnique();
 
+        modelBuilder.Entity<Tag>()
+            .HasIndex(x => x.EpcTag)
+            .IsUnique();
+
         modelBuilder.Entity<User>()
             .HasIndex(u => u.UserId)
             .IsUnique();

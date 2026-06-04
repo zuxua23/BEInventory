@@ -19,7 +19,6 @@ public class ItemApiController : ControllerBase
 
 
     [HttpGet]
-    [AuthorizePermissionHybrid("ITEM_GET")]
     public async Task<IActionResult> Get()
     {
         return Ok(await _service.GetAllAsync());

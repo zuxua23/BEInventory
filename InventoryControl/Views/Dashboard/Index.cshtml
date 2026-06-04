@@ -31,7 +31,7 @@
                 <div class="container-fluid">
 
                     <div class="dash-kpi-grid">
-                        <div class="dash-kpi-card dash-kpi-blue">
+                        <div class="dash-kpi-card dash-kpi-teal">
                             <div>
                                 <div class="dash-kpi-label">Total Tags</div>
                                 <div class="dash-kpi-num" id="totalTags">—</div>
@@ -399,6 +399,13 @@
             }
         }
 
+        function createDoughnutGradient(ctx, colorTop, colorBottom) {
+            const gradient = ctx.createLinearGradient(0, 0, 0, 260);
+            gradient.addColorStop(0, colorTop);
+            gradient.addColorStop(1, colorBottom);
+            return gradient;
+        }
+
         let tagStatusChart = null;
 
         async function loadTagStatusChart() {
@@ -443,7 +450,16 @@
 
                 $("#tagStatusChartPlaceholder").hide();
 
-                    tagStatusChart = new Chart(ctx, {
+                const chartCtx = ctx.getContext("2d");
+
+            const tagColors = [
+                createDoughnutGradient(chartCtx, "#4ade80", "#22c55e"), // In Stock
+                createDoughnutGradient(chartCtx, "#fbbf24", "#f59e0b"), // Reserved
+                createDoughnutGradient(chartCtx, "#fb7185", "#ec4899"), // Out
+                createDoughnutGradient(chartCtx, "#818cf8", "#6366f1")  // Others
+            ];
+
+                tagStatusChart = new Chart(ctx, {
                     type: "doughnut",
 
                     data: {
@@ -460,34 +476,52 @@
                                 data.out,
                                 data.others
                             ],
-                            backgroundColor: [
-                                "#22c55e",
-                                "#f59e0b",
-                                "#ef4444",
-                                "#94a3b8"
-                            ],
-                            borderWidth: 0
+                            backgroundColor: tagColors,
+                            borderColor: "#ffffff",
+                            borderWidth: 3,
+                            borderRadius: 10,
+                            spacing: 2,
+                            hoverOffset: 8
                         }]
                     },
 
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
+                        cutout: "60%",
+
+                        layout: {
+                            padding: 8
+                        },
 
                         plugins: {
                             legend: {
-                                position: "bottom"
+                                position: "bottom",
+                                labels: {
+                                    usePointStyle: true,
+                                    pointStyle: "circle",
+                                    boxWidth: 9,
+                                    boxHeight: 9,
+                                    padding: 18,
+                                    color: "#64748b",
+                                    font: {
+                                        size: 12,
+                                        weight: "500"
+                                    }
+                                }
                             },
 
                             tooltip: {
-                                backgroundColor: "#111827",
+                                backgroundColor: "rgba(15,23,42,.92)",
+                                titleColor: "#ffffff",
+                                bodyColor: "#e2e8f0",
                                 cornerRadius: 12,
                                 padding: 12,
+                                displayColors: true,
                                 callbacks: {
                                     label: function (context) {
                                         const label = context.label || "";
                                         const value = context.raw || 0;
-
                                         return `${label}: ${value} tag`;
                                     }
                                 }
@@ -505,9 +539,11 @@
 
                                     if (value <= 0 || total <= 0) return "";
 
-                                    const percentage = ((value / total) * 100).toFixed(0);
+                                    const percentage = (value / total) * 100;
 
-                                    return percentage + "%";
+                                    return percentage >= 10
+                                        ? percentage.toFixed(0) + "%"
+                                        : "";
                                 }
                             }
                         }
@@ -571,7 +607,15 @@
 
                 $("#pickingChartPlaceholder").hide();
 
-                    pickingStatusChart = new Chart(ctx, {
+                const chartCtx = ctx.getContext("2d");
+
+                const pickingColors = [
+                    createDoughnutGradient(chartCtx, "#818cf8", "#6366f1"),
+                    createDoughnutGradient(chartCtx, "#fbbf24", "#f97316"),
+                    createDoughnutGradient(chartCtx, "#4ade80", "#22c55e")
+                ];
+
+                pickingStatusChart = new Chart(ctx, {
                     type: "doughnut",
 
                     data: {
@@ -586,33 +630,52 @@
                                 data.preparation,
                                 data.completed
                             ],
-                            backgroundColor: [
-                                "#94a3b8",
-                                "#f59e0b",
-                                "#22c55e"
-                            ],
-                            borderWidth: 0
+                            backgroundColor: pickingColors,
+                            borderColor: "#ffffff",
+                            borderWidth: 3,
+                            borderRadius: 10,
+                            spacing: 2,
+                            hoverOffset: 8
                         }]
                     },
 
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
+                        cutout: "60%",
+
+                        layout: {
+                            padding: 8
+                        },
 
                         plugins: {
                             legend: {
-                                position: "bottom"
+                                position: "bottom",
+                                labels: {
+                                    usePointStyle: true,
+                                    pointStyle: "circle",
+                                    boxWidth: 9,
+                                    boxHeight: 9,
+                                    padding: 18,
+                                    color: "#64748b",
+                                    font: {
+                                        size: 12,
+                                        weight: "500"
+                                    }
+                                }
                             },
 
                             tooltip: {
-                                backgroundColor: "#111827",
+                                backgroundColor: "rgba(15,23,42,.92)",
+                                titleColor: "#ffffff",
+                                bodyColor: "#e2e8f0",
                                 cornerRadius: 12,
                                 padding: 12,
+                                displayColors: true,
                                 callbacks: {
                                     label: function (context) {
                                         const label = context.label || "";
                                         const value = context.raw || 0;
-
                                         return `${label}: ${value} picking list`;
                                     }
                                 }
@@ -630,9 +693,11 @@
 
                                     if (value <= 0 || total <= 0) return "";
 
-                                    const percentage = ((value / total) * 100).toFixed(0);
+                                    const percentage = (value / total) * 100;
 
-                                    return percentage + "%";
+                                    return percentage >= 10
+                                        ? percentage.toFixed(0) + "%"
+                                        : "";
                                 }
                             }
                         }

@@ -11,5 +11,4 @@ public interface IReaderService
     Task DeleteAsync(string id, string deletedBy);
     Task<ReaderSettingDto> GetReaderSettingAsync(string readerId);
     Task SaveReaderSettingAsync(ReaderSettingDto dto,string user);
-    Task<RfidAdvancedSettingDto> GetRfidAdvancedSettingAsync();
 }

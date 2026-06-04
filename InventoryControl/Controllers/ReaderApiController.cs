@@ -18,7 +18,6 @@ public class ReaderApiController : ControllerBase
     }
 
     [HttpGet]
-    [AuthorizePermissionHybrid("READER_GET")]
     public async Task<IActionResult> Get()
     {
         return Ok(await _service.GetAllAsync());
@@ -91,11 +90,4 @@ public class ReaderApiController : ControllerBase
         return Ok("Reader setting saved");
     }
 
-    [HttpGet("advanced-setting")]
-    public async Task<IActionResult> GetAdvancedSetting()
-    {
-        var data = await _service.GetRfidAdvancedSettingAsync();
-
-        return Ok(data);
-    }
 }

@@ -12,15 +12,10 @@ using Microsoft.Extensions.Options;
 public class ReaderService : IReaderService
 {
     private readonly AppDBContext _db;
-    private readonly RfidOptionsModel _rfidOptions;
 
-    public ReaderService(
-        AppDBContext db,
-        IOptions<RfidOptionsModel> rfidOptions
-    )
+    public ReaderService( AppDBContext db )
     {
         _db = db;
-        _rfidOptions = rfidOptions.Value;
     }
 
     public async Task<List<ReaderResponseDto>> GetAllAsync()
@@ -192,7 +187,7 @@ public class ReaderService : IReaderService
                 Status = "READY",
                 SearchMode = ReaderSearchMode.DualTarget,
                 Session = ReaderSession.S2,
-                DuplicateScanInterval = 2,
+                DuplicateScanInterval = 10,
                 CreatedBy = createdBy,
                 CreatedAt = DateTime.UtcNow,
                 IsDelete = false
@@ -584,16 +579,5 @@ public class ReaderService : IReaderService
 
             throw;
         }
-    }
-    public Task<RfidAdvancedSettingDto> GetRfidAdvancedSettingAsync()
-    {
-        var data = new RfidAdvancedSettingDto
-        {
-            ConnectionRetry = _rfidOptions.ConnectionRetry,
-            RetryDelayMs = _rfidOptions.RetryDelayMs,
-            CacheTTLSeconds = _rfidOptions.CacheTTLSeconds
-        };
-
-        return Task.FromResult(data);
     }
 }

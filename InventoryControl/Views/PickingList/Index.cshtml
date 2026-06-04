@@ -209,7 +209,16 @@
                         data: "createdAt",
                         render: d => {
                             if (!d) return "-";
-                            return new Date(d).toLocaleString("id-ID");
+
+                            return new Date(d).toLocaleDateString("id-ID", {
+                                day: "2-digit",
+                                month: "short",
+                                year: "numeric"
+                            }) + " " +
+                            new Date(d).toLocaleTimeString("id-ID", {
+                                hour: "2-digit",
+                                minute: "2-digit"
+                            });
                         }
                     },
                     Table.action(renderAction, canUpdate || canDelete)

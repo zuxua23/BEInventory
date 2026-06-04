@@ -17,7 +17,7 @@ public class Tag
 
     [Required]
     [Column("tag_id")]
-    [MaxLength(10)]
+    [MaxLength(30)]
     public string TagId { get; set; }
 
     [Required]
@@ -32,7 +32,7 @@ public class Tag
     [Required]
     [Column("status")]
     [MaxLength(30)]
-    public TagStatus Status { get; set; } //PRINTED / IN_STOCK/ RESERVED /OUT /STANBY
+    public TagStatus Status { get; set; } //PRINTED / IN_STOCK/ ALLOCATED/ RESERVED /OUT /STANDBY
 
     [Required]
     [Column("location_id")]

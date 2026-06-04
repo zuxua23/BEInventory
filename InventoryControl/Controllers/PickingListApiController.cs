@@ -28,7 +28,6 @@ public class PickingListApiController : ControllerBase
     }
 
     [HttpGet("count-do")]
-    [AuthorizePermissionHybrid("PICKINGLIST_GET")]
     public async Task<IActionResult> GetDOStatusCount()
     {
         var statusCount = await _service.GetDOStatusCountAsync();

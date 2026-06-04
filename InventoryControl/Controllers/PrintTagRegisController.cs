@@ -31,7 +31,6 @@ public class PrintTagRegisController: ControllerBase
     }
 
     [HttpGet("status-count")]
-    [AuthorizePermissionHybrid("TAG_GET")]
     public async Task<IActionResult> GetTagStatusCount()
     {
         var data = await _service.GetTagStatusCountAsync();
@@ -77,7 +76,6 @@ public class PrintTagRegisController: ControllerBase
         return Ok(data);
     }
     [HttpGet("stock")]
-    [AuthorizePermissionHybrid("TAG_GET")]
     public async Task<IActionResult> GetStock()
     {
         var data = await _service.GetStockPerItemAsync();

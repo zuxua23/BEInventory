@@ -29,4 +29,62 @@ public class ConfigController : Controller
             return BadRequest(ex.Message);
         }
     }
+
+    [HttpGet("printer")]
+    public IActionResult GetPrinter()
+    {
+        return Ok(new
+        {
+            printerName = _configService.GetPrinterName()
+        });
+    }
+
+    [HttpPut("printer")]
+    public IActionResult UpdatePrinter([FromBody] UpdatePrinterDto dto)
+    {
+        _configService.UpdatePrinterName(dto.PrinterName);
+
+        return Ok(new
+        {
+            message = "Printer name updated successfully."
+        });
+    }
+
+    [HttpGet("advanced-setting")]
+    public IActionResult GetAdvancedSetting()
+    {
+        try
+        {
+            var data = _configService.GetRfidAdvancedSetting();
+            return Ok(data);
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new
+            {
+                message = ex.Message
+            });
+        }
+    }
+
+    [HttpPost("advanced-setting")]
+    public IActionResult UpdateAdvancedSetting([FromBody] RfidAdvancedSettingDto dto)
+    {
+        try
+        {
+            _configService.UpdateRfidAdvancedSetting(dto);
+
+            return Ok(new
+            {
+                message = "RFID advanced setting updated successfully."
+            });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new
+            {
+                message = ex.Message
+            });
+        }
+    }
 }

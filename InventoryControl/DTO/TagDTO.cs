@@ -63,7 +63,7 @@ public class TagStatusCountDto
     public int Total { get; set; }
 }
 
-public class PrinterSettingDto
+public class UpdatePrinterDto
 {
-    public string PrinterName { get; set; } = string.Empty;
+    public string PrinterName { get; set; }
 }
