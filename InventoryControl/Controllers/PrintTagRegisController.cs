@@ -30,6 +30,14 @@ public class PrintTagRegisController: ControllerBase
         return Ok(data);
     }
 
+    [HttpGet("tag-regis")]
+    [AuthorizePermissionHybrid("TAG_GET")]
+    public async Task<IActionResult> GetAllTagRegis()
+    {
+        var data = await _service.GetAllTagRegisAsync();
+        return Ok(data);
+    }
+
     [HttpGet("status-count")]
     public async Task<IActionResult> GetTagStatusCount()
     {

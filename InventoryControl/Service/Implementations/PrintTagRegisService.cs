@@ -479,8 +479,12 @@ public class PrintTagRegisService : IPrintTagRegisService
 
             var data = await _db.Tags
                 .AsNoTracking()
+<<<<<<< HEAD
                 .Where(t => !t.IsDelete)
                 .OrderByDescending(t => t.CreatedAt)
+=======
+                .Where(t => !t.IsDelete && (t.Status == TagStatus.PRINTED || t.Status == TagStatus.OUT))
+>>>>>>> origin/Fahhh
                 .Select(t =>
                     new TagResponseDto
                     {
@@ -507,6 +511,41 @@ public class PrintTagRegisService : IPrintTagRegisService
         }
     }
 
+
+    public async Task<List<TagResponseDto>> GetAllTagRegisAsync()
+    {
+        try
+        {
+            DailyFileLogger.Info("Retrieving all active tags.");
+
+            var data = await _db.Tags
+                .AsNoTracking()
+                .Where(t => !t.IsDelete && (t.Status == TagStatus.PRINTED || t.Status == TagStatus.OUT))
+                .Select(t =>
+                    new TagResponseDto
+                    {
+                        TagId = t.TagId,
+                        ItemName = t.Item.Name,
+                        Epc = t.EpcTag,
+                        Location = t.Location != null
+                                ? t.Location.Name
+                                : "-",
+                        Status = t.Status.ToString()
+                    }
+                )
+                .ToListAsync();
+
+            DailyFileLogger.Info($"Retrieved {data.Count} tag(s).");
+
+            return data;
+        }
+        catch (Exception ex)
+        {
+            DailyFileLogger.Error("Failed to retrieve tags.", ex);
+
+            throw;
+        }
+    }
     public async Task<TagStatusCountDto> GetTagStatusCountAsync()
     {
         try
