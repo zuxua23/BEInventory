@@ -1,4 +1,4 @@
-﻿namespace InventoryControl.Service.Implementations;
+namespace InventoryControl.Service.Implementations;
 
 using ClosedXML.Excel;
 using DocumentFormat.OpenXml.Drawing;
@@ -65,7 +65,7 @@ public class StockTakingService : IStockTakingService
         if (session == null)
             return null;
 
-        var locationIds = await _db.StockTakingDetails
+        var locations = await _db.StockTakingDetails
             .Where(x =>
                 x.SttId == session.SttId &&
                 x.Action == TakingAction.SYSTEM)
@@ -74,15 +74,56 @@ public class StockTakingService : IStockTakingService
                 tag => tag.Id,
                 (std, tag) => tag.LocationId)
             .Distinct()
+            .Join(_db.Locations,
+                locId => locId,
+                loc => loc.Id,
+                (locId, loc) => new { Id = locId, Name = loc.Name })
             .ToListAsync();
+
+        var locationIds = locations.Select(x => x.Id).ToList();
+        var locationNames = locations.Select(x => x.Name).ToList();
 
         return new
         {
             session.SttId,
             session.Remark,
             session.Status,
-            LocationIds = locationIds
+            LocationIds = locationIds,
+            Locations = locationNames,
+            Location = string.Join(", ", locationNames)
         };
+    }
+
+    public async Task<List<StockTakingSessionTagDto>> GetSessionTagsAsync(string sttId)
+    {
+        var data = await _db.StockTakingDetails
+            .Where(std => std.SttId == sttId && std.Action == TakingAction.SYSTEM)
+            .Join(_db.Tags,
+                std => std.TagId,
+                tag => tag.Id,
+                (std, tag) => tag)
+            .Join(_db.Items,
+                tag => tag.ItemId,
+                item => item.Id,
+                (tag, item) => new { tag, item })
+            .Join(_db.Locations,
+                ti => ti.tag.LocationId,
+                loc => loc.Id,
+                (ti, loc) => new StockTakingSessionTagDto
+                {
+                    TagId = ti.tag.TagId,
+                    EpcTag = ti.tag.EpcTag,
+                    ItemId = ti.tag.ItemId,
+                    ItemCode = ti.item.ItmId,
+                    ItemName = ti.item.Name,
+                    LocationId = loc.Id,
+                    Location = loc.Name
+                })
+            .ToListAsync();
+
+        DailyFileLogger.Info($"GetSessionTagsAsync SttId={sttId} count={data.Count}");
+
+        return data;
     }
 
     public async Task<List<object>> GetSystemDataAsync(string sttId)
@@ -145,7 +186,8 @@ public class StockTakingService : IStockTakingService
 
             if (dto.LocationIds != null && dto.LocationIds.Any())
             {
-                query = query.Where(t => dto.LocationIds.Contains(t.LocationId));
+                var locationIds = dto.LocationIds;
+                query = query.Where(t => EF.Constant(locationIds).Contains(t.LocationId));
             }
 
             var tags = await query.ToListAsync();
@@ -267,7 +309,7 @@ public class StockTakingService : IStockTakingService
             var epcs = dto.Items.Select(x => x.Epc).Distinct().ToList();
 
             var tags = await _db.Tags
-                .Where(t => epcs.Contains(t.EpcTag))
+                .Where(t => EF.Constant(epcs).Contains(t.EpcTag))
                 .ToListAsync();
 
             if (!tags.Any())
@@ -379,8 +421,8 @@ public class StockTakingService : IStockTakingService
             if (tag == null)
                 throw new Exception("Replacement tag was not found");
 
-            if (tag.Status != TagStatus.STANDBY)
-                throw new Exception("Replacement tag must be in STANDBY status");
+            if (tag.Status != TagStatus.STANDBY && tag.Status != TagStatus.PRINTED)
+                throw new Exception("Replacement tag must be in STANDBY or PRINTED status");
 
             if (tag.ItemId != null && tag.ItemId != dto.ItemId)
                 throw new Exception("Replacement tag item does not match selected item");
@@ -393,6 +435,24 @@ public class StockTakingService : IStockTakingService
 
             if (alreadyUsed)
                 throw new Exception("Replacement tag is already used in this stock taking session");
+
+            var systemTagId = await _db.StockTakingDetails
+                .Where(x => x.SttId == dto.SttId && x.Action == TakingAction.SYSTEM && x.ItemId == dto.ItemId)
+                .Select(x => x.TagId)
+                .FirstOrDefaultAsync();
+
+            string? locationId = null;
+            if (systemTagId != null)
+                locationId = await _db.Tags
+                    .Where(t => t.Id == systemTagId)
+                    .Select(t => t.LocationId)
+                    .FirstOrDefaultAsync();
+
+            tag.Status = TagStatus.IN_STOCK;
+            tag.ItemId = dto.ItemId;
+            tag.UpdatedAt = DateTime.UtcNow;
+            if (locationId != null)
+                tag.LocationId = locationId;
 
             _db.StockTakingDetails.Add(new StockTakingDetail
             {
@@ -567,7 +627,7 @@ public class StockTakingService : IStockTakingService
             .ToList();
 
         var removeTags = await _db.Tags
-            .Where(t => removeTagIds.Contains(t.Id))
+            .Where(t => EF.Constant(removeTagIds).Contains(t.Id))
             .ToListAsync();
 
         foreach (var tag in removeTags)
@@ -599,21 +659,38 @@ public class StockTakingService : IStockTakingService
         var addTagIds = addManuals.Select(x => x.TagId).Distinct().ToList();
 
         var addTags = await _db.Tags
-            .Where(t => addTagIds.Contains(t.Id))
+            .Where(t => EF.Constant(addTagIds).Contains(t.Id))
             .ToListAsync();
+
+        var systemDetails = details
+            .Where(d => d.Action == TakingAction.SYSTEM && d.TagId != null)
+            .ToList();
+
+        var systemTagIds = systemDetails.Select(d => d.TagId!).Distinct().ToList();
+        var systemTagLocations = await _db.Tags
+            .Where(t => EF.Constant(systemTagIds).Contains(t.Id))
+            .ToDictionaryAsync(t => t.Id, t => t.LocationId);
 
         foreach (var add in addManuals)
         {
             var tag = addTags.FirstOrDefault(t => t.Id == add.TagId);
 
-            if (tag == null) continue; 
+            if (tag == null) continue;
 
-            if (tag.Status != TagStatus.STANDBY) continue; 
+            if (tag.Status != TagStatus.STANDBY && tag.Status != TagStatus.PRINTED) continue;
 
             tag.Status = TagStatus.IN_STOCK;
             tag.ItemId = add.ItemId;
             tag.UpdatedBy = user;
             tag.UpdatedAt = DateTime.UtcNow;
+            tag.UpdatedAt = DateTime.UtcNow;
+
+            var systemDetailForItem = systemDetails.FirstOrDefault(d => d.ItemId == add.ItemId);
+            if (systemDetailForItem?.TagId != null &&
+                systemTagLocations.TryGetValue(systemDetailForItem.TagId, out var locationId))
+            {
+                tag.LocationId = locationId;
+            }
 
             _db.Histories.Add(new HistoryPrint
             {
@@ -957,4 +1034,34 @@ public class StockTakingService : IStockTakingService
         };
     }
 
+    public async Task<List<AvailableTagDto>> GetAvailableTagsAsync(string sttId)
+    {
+        var sessionItemIds = await _db.StockTakingDetails
+            .Where(x => x.SttId == sttId && x.Action == TakingAction.SYSTEM)
+            .Select(x => x.ItemId)
+            .Distinct()
+            .ToListAsync();
+
+        var tags = await _db.Tags
+            .Where(t =>
+                (t.Status == TagStatus.STANDBY || t.Status == TagStatus.PRINTED) &&
+                !t.IsDelete &&
+                EF.Constant(sessionItemIds).Contains(t.ItemId))
+            .Join(_db.Items,
+                t => t.ItemId,
+                i => i.Id,
+                (t, i) => new AvailableTagDto
+                {
+                    TagId = t.TagId,
+                    EpcTag = t.EpcTag,
+                    ItemId = t.ItemId,
+                    ItemName = i.Name,
+                    Status = t.Status.ToString()
+                })
+            .ToListAsync();
+
+        DailyFileLogger.Info($"GetAvailableTagsAsync SttId={sttId} count={tags.Count}");
+
+        return tags;
+    }
 }

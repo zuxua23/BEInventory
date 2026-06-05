@@ -1,4 +1,4 @@
-﻿using InventoryControl.DTO;
+using InventoryControl.DTO;
 using InventoryControl.Entity;
 
 namespace InventoryControl.Service.Interfaces;
@@ -15,11 +15,14 @@ public interface IStockTakingService
     Task BulkScanAsync(StockTakingBulkScanDto dto);
     Task<object> GetCompareAsync(string sttId);
     Task<List<object>> GetSystemDataAsync(string sttId);
+    Task<List<StockTakingSessionTagDto>> GetSessionTagsAsync(string sttId);
     Task<object?> GetActiveAsync();
     Task<byte[]> ExportSystemExcelAsync(string sttId);
     Task<string> ExportSystemCsvAsync(string sttId);
     Task<byte[]> ExportCompareExcelAsync(string sttId);
     Task<string> ExportCompareCsvAsync(string sttId);
     Task<object> GetProgressAsync(string sttId);
+    Task<List<AvailableTagDto>> GetAvailableTagsAsync(string sttId);
+
 
 }

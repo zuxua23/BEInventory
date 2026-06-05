@@ -1,4 +1,4 @@
-﻿using InventoryControl.DTO;
+using InventoryControl.DTO;
 using InventoryControl.Entity;
 using InventoryControl.Service.Interfaces;
 using InventoryControl.Utility;
@@ -6,9 +6,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace InventoryControl.Controllers;
-[InventoryLock]
+
 [ApiController]
-[Route("stockin")]
+[Route("api/stockin")]
 public class StockInController : ControllerBase
 {
     private readonly IStockInService _service;
@@ -19,14 +19,16 @@ public class StockInController : ControllerBase
     }
 
     [HttpPost]
+    [InventoryLock]
     [AuthorizePermissionHybrid("STOCK_IN")]
-    public async Task<IActionResult> StockIn([FromBody] StockInDto dto) 
+    public async Task<IActionResult> StockIn([FromBody] StockInDto dto)
     {
        try
         {
             var user = User.Identity?.Name ?? "system";
             await _service.StockInAsync(dto, user);
-            return Ok(new { message = "Stock In successful" });
+            int count = dto.ScannedCodes?.Count ?? 0;
+            return Ok(new { message = $"Stock In berhasil untuk {count} tag" });
         }
         catch(Exception ex)
         {
@@ -42,6 +44,21 @@ public class StockInController : ControllerBase
         {
             var result = await _service.GetTagByCodeAsync(code, scannerType);
             if (result == null) return NotFound();
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpPost("bulk-info")]
+    [AuthorizePermissionHybrid("TAG_GET")]
+    public async Task<IActionResult> GetTagsInfoBulk([FromBody] TagBulkInfoRequestDto dto)
+    {
+        try
+        {
+            var result = await _service.GetTagsInfoBulkAsync(dto);
             return Ok(result);
         }
         catch (Exception ex)

@@ -1,4 +1,4 @@
-﻿namespace InventoryControl.Service.Implementations;
+namespace InventoryControl.Service.Implementations;
 
 using InventoryControl.Database;
 using InventoryControl.DTO;
@@ -48,17 +48,18 @@ public class StockInService : IStockInService
             }
 
             List<Tag> tags;
+            var scannedCodes = dto.ScannedCodes;
 
             if (dto.ScannerType == "RFID")
             {
                 tags = await _db.Tags
                     .Where(t =>
-                        dto.ScannedCodes.Contains(t.EpcTag)
+                        EF.Constant(scannedCodes).Contains(t.EpcTag)
                     )
                     .ToListAsync();
 
                 DailyFileLogger.Info(
-                    $"RFID scanner detected {dto.ScannedCodes.Count} scanned tag(s).",
+                    $"RFID scanner detected {scannedCodes.Count} scanned tag(s).",
                     user
                 );
             }
@@ -66,12 +67,12 @@ public class StockInService : IStockInService
             {
                 tags = await _db.Tags
                     .Where(t =>
-                        dto.ScannedCodes.Contains(t.TagId)
+                        EF.Constant(scannedCodes).Contains(t.TagId)
                     )
                     .ToListAsync();
 
                 DailyFileLogger.Info(
-                    $"QR scanner detected {dto.ScannedCodes.Count} scanned tag(s).",
+                    $"QR scanner detected {scannedCodes.Count} scanned tag(s).",
                     user
                 );
             }
@@ -217,6 +218,7 @@ public class StockInService : IStockInService
             .Select(t => new TagResponseDto
             {
                 TagId = t.TagId,
+                ItemId = t.ItemId,
                 Epc = t.EpcTag,
                 ItemName = t.Item.Name,
                 Status = t.Status.ToString(),
@@ -226,5 +228,35 @@ public class StockInService : IStockInService
 
         return tag;
     }
-  
+
+    public async Task<List<TagResponseDto>> GetTagsInfoBulkAsync(TagBulkInfoRequestDto dto)
+    {
+        if (dto.Codes == null || !dto.Codes.Any())
+            return new List<TagResponseDto>();
+
+        var isRfid = dto.ScannerType == "RFID";
+        var codes = dto.Codes;
+
+        var query = _db.Tags.AsNoTracking();
+
+        query = isRfid
+            ? query.Where(t => EF.Constant(codes).Contains(t.EpcTag))
+            : query.Where(t => EF.Constant(codes).Contains(t.TagId));
+
+        var tags = await query
+            .Select(t => new TagResponseDto
+            {
+                TagId = t.TagId,
+                ItemId = t.ItemId,
+                Epc = t.EpcTag,
+                ItemName = t.Item.Name,
+                Status = t.Status.ToString(),
+                Location = t.Location != null ? t.Location.Name : null
+            })
+            .ToListAsync();
+
+        DailyFileLogger.Info($"StockIn GetTagsInfoBulk request={codes.Count} found={tags.Count}");
+
+        return tags;
+    }
 }

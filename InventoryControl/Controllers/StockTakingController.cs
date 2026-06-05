@@ -1,4 +1,4 @@
-﻿namespace InventoryControl.Controllers;
+namespace InventoryControl.Controllers;
 
 using DocumentFormat.OpenXml.Packaging;
 using InventoryControl.DTO;
@@ -120,6 +120,33 @@ public class StockTakingController : ControllerBase
         var data = await _service.GetSystemDataAsync(sttId);
         return Ok(data);
     }
+
+    [HttpGet("tags/{sttId}")]
+    [AuthorizePermissionHybrid("STOCK_TAKING_SCAN")]
+    public async Task<IActionResult> GetSessionTags(string sttId)
+    {
+        try
+        {
+            var data = await _service.GetSessionTagsAsync(sttId);
+            return Ok(data);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new
+            {
+                message = ex.Message,
+                detail = ex.InnerException?.Message
+            });
+        }
+    }
+    [HttpGet("available-tags/{sttId}")]
+    [AuthorizePermissionHybrid("STOCK_TAKING_SCAN")]
+    public async Task<IActionResult> GetAvailableTags(string sttId)
+    {
+        var data = await _service.GetAvailableTagsAsync(sttId);
+        return Ok(data);
+    }
+
 
     [HttpGet("export/system/excel")]
     public async Task<IActionResult> ExportSystemExcel(string sttId)

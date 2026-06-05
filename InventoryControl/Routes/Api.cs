@@ -1,4 +1,4 @@
-﻿namespace InventoryControl.Routes;
+namespace InventoryControl.Routes;
 
 public static class Api
 {
@@ -89,12 +89,6 @@ public static class Api
             .WithMetadata(new HttpMethodMetadata(new[] { "POST" }));
 
         app.MapControllerRoute(
-            name: "api-stocktaking-apply-adjustment",
-            pattern: "/api/stock-taking/apply-adjustment",
-            defaults: new { controller = "StockTaking", action = "ApplyAdjustment" })
-            .WithMetadata(new HttpMethodMetadata(new[] { "POST" }));
-
-        app.MapControllerRoute(
             name: "api-stocktaking-finalize",
             pattern: "/api/stocktaking/finalize",
             defaults: new { controller = "StockTaking", action = "Finalize" })
@@ -134,6 +128,12 @@ public static class Api
             pattern: "/api/preparation/do/{id}",
             defaults: new { controller = "StockPreparation", action = "GetDoDetail" })
             .WithMetadata(new HttpMethodMetadata(new[] { "GET" }));
+
+        app.MapControllerRoute(
+            name: "api-preparation-bulk-info",
+            pattern: "/api/preparation/bulk-info",
+            defaults: new { controller = "StockPreparation", action = "GetTagsInfoBulk" })
+            .WithMetadata(new HttpMethodMetadata(new[] { "POST" }));
 
         app.MapControllerRoute(
             name: "api-search-item-list",
