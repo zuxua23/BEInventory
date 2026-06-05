@@ -28,7 +28,7 @@
 
             const col = document.createElement("div");
 
-            col.className = "col-xl-3 col-lg-4 col-md-6";
+            col.className = "col-xl-4 col-lg-6 col-md-6";
 
             const opsHtml = mod.permissions.map(op => {
 

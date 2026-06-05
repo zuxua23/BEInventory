@@ -16,7 +16,7 @@ public class TransactionController : ControllerBase
     }
 
     [HttpGet("history")]
-    [AuthorizePermissionHybrid("TRANSACTION_GET")]
+    [AuthorizePermissionHybrid("STOCK_GET")]
     public async Task<IActionResult> GetHistory(
         DateTime? fromDate,
         DateTime? toDate,

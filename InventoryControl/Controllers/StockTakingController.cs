@@ -107,6 +107,18 @@ public class StockTakingController : ControllerBase
         return Ok(new { message = "Stock Taking selesai" });
     }
 
+    [HttpPost("operator-submit")]
+    [AuthorizePermissionHybrid("STOCK_TAKING_SCAN")]
+    public async Task<IActionResult> OperatorSubmit(StockTakingOperatorSubmitDto dto)
+    {
+        await _service.OperatorSubmitAsync(dto);
+
+        return Ok(new
+        {
+            message = "Operator stock taking data berhasil disimpan"
+        });
+    }
+
     [HttpGet("active")]
     public async Task<IActionResult> GetActive()
     {

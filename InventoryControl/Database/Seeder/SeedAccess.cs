@@ -25,7 +25,6 @@ public static class SeedAccess
             new() { Id = Guid.NewGuid().ToString(), ModuleKey = "STOCK_TAKING", ModuleName = "Stock Taking" },
             new() { Id = Guid.NewGuid().ToString(), ModuleKey = "USER", ModuleName = "User" },
             new() { Id = Guid.NewGuid().ToString(), ModuleKey = "PERMISSION", ModuleName = "Permission" },
-            new() { Id = Guid.NewGuid().ToString(), ModuleKey = "TRANSACTION", ModuleName = "Transaction" }
         };
 
         foreach (var module in moduleSeeds)
@@ -80,6 +79,7 @@ public static class SeedAccess
             ("STOCK", "IN", "Stock In"),
             ("STOCK", "OUT", "Stock Out"),
             ("STOCK", "PREPARATION", "Stock Preparation"),
+            ("STOCK", "GET", "View Stock"),
 
             // STOCK TAKING
             ("STOCK_TAKING", "GET", "View Stock Taking"),
@@ -101,10 +101,8 @@ public static class SeedAccess
             ("PERMISSION", "GET", "View Permission"),
             ("PERMISSION", "CREATE", "Create Permission"),
             ("PERMISSION", "UPDATE", "Update Permission"),
-            ("PERMISSION", "DELETE", "Delete Permission"),
+            ("PERMISSION", "DELETE", "Delete Permission")
 
-            // TRANSACTION
-            ("TRANSACTION", "GET", "View Transaction")
         };
 
         foreach (var item in permissionSeeds)
@@ -181,7 +179,7 @@ public static class SeedAccess
                 Id = Guid.NewGuid().ToString(),
                 LocId = "STAGING",
                 Name = "Shipping Area",
-                Description = "Area barang sebelum keluar dari gudang",
+                Description = "Area penampungan sementar.",
                 IsSystem = true,
                 CreatedBy = "SYSTEM",
                 CreatedAt = DateTime.UtcNow,

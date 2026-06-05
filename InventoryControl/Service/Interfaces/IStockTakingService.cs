@@ -12,6 +12,7 @@ public interface IStockTakingService
     Task RemoveAsync(StockTakingRemoveDto dto);
     Task ManualAddAsync(StockTakingManualAddDto dto);
     Task FinalizeAsync(StockTakingFinalizeDto dto, string user);
+    Task OperatorSubmitAsync(StockTakingOperatorSubmitDto dto);
     Task BulkScanAsync(StockTakingBulkScanDto dto);
     Task<object> GetCompareAsync(string sttId);
     Task<List<object>> GetSystemDataAsync(string sttId);

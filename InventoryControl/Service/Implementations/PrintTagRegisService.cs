@@ -479,12 +479,9 @@ public class PrintTagRegisService : IPrintTagRegisService
 
             var data = await _db.Tags
                 .AsNoTracking()
-<<<<<<< HEAD
                 .Where(t => !t.IsDelete)
                 .OrderByDescending(t => t.CreatedAt)
-=======
-                .Where(t => !t.IsDelete && (t.Status == TagStatus.PRINTED || t.Status == TagStatus.OUT))
->>>>>>> origin/Fahhh
+
                 .Select(t =>
                     new TagResponseDto
                     {

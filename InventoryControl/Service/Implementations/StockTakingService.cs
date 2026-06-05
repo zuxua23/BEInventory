@@ -1,7 +1,6 @@
 namespace InventoryControl.Service.Implementations;
 
 using ClosedXML.Excel;
-using DocumentFormat.OpenXml.Drawing;
 using InventoryControl.Database;
 using InventoryControl.DTO;
 using InventoryControl.Entity;
@@ -9,7 +8,6 @@ using InventoryControl.Models;
 using InventoryControl.Service.Interfaces;
 using InventoryControl.Utility;
 using Microsoft.EntityFrameworkCore;
-using Renci.SshNet;
 using System.Text;
 
 public class StockTakingService : IStockTakingService
@@ -165,7 +163,7 @@ public class StockTakingService : IStockTakingService
         try
         {
             var active = await _db.StockTakings
-    .AnyAsync(x => x.Status == TakingStatus.OPEN);
+                .AnyAsync(x => x.Status == TakingStatus.OPEN);
 
             if (active)
                 throw new Exception("There is still an active stock taking session");
@@ -386,6 +384,7 @@ public class StockTakingService : IStockTakingService
                 StdId = Guid.NewGuid().ToString(),
                 SttId = dto.SttId,
                 TagId = tag.Id,
+                ItemId = tag.ItemId,
                 Action = TakingAction.REMOVE
             });
 
@@ -399,6 +398,8 @@ public class StockTakingService : IStockTakingService
             throw;
         }
     }
+
+
     public async Task ManualAddAsync(StockTakingManualAddDto dto)
     {
         try
@@ -436,23 +437,6 @@ public class StockTakingService : IStockTakingService
             if (alreadyUsed)
                 throw new Exception("Replacement tag is already used in this stock taking session");
 
-            var systemTagId = await _db.StockTakingDetails
-                .Where(x => x.SttId == dto.SttId && x.Action == TakingAction.SYSTEM && x.ItemId == dto.ItemId)
-                .Select(x => x.TagId)
-                .FirstOrDefaultAsync();
-
-            string? locationId = null;
-            if (systemTagId != null)
-                locationId = await _db.Tags
-                    .Where(t => t.Id == systemTagId)
-                    .Select(t => t.LocationId)
-                    .FirstOrDefaultAsync();
-
-            tag.Status = TagStatus.IN_STOCK;
-            tag.ItemId = dto.ItemId;
-            tag.UpdatedAt = DateTime.UtcNow;
-            if (locationId != null)
-                tag.LocationId = locationId;
 
             _db.StockTakingDetails.Add(new StockTakingDetail
             {
@@ -480,6 +464,180 @@ public class StockTakingService : IStockTakingService
             throw;
         }
     }
+
+
+
+
+    public async Task OperatorSubmitAsync(StockTakingOperatorSubmitDto dto)
+    {
+        using var trx = await _db.Database.BeginTransactionAsync();
+
+        try
+        {
+            var st = await _db.StockTakings
+                .FirstOrDefaultAsync(x => x.SttId == dto.SttId);
+
+            if (st == null)
+                throw new Exception("Stock taking session was not found");
+
+            if (st.Status != TakingStatus.OPEN)
+                throw new Exception("Stock taking session has already been completed");
+
+            if (dto.Items == null || !dto.Items.Any())
+                throw new Exception("No operator data to submit");
+
+            foreach (var item in dto.Items)
+            {
+                var action = item.Action?.Trim().ToUpper();
+
+                if (action == "FOUND")
+                {
+                    if (string.IsNullOrWhiteSpace(item.Epc))
+                        throw new Exception("EPC is required for FOUND action");
+
+                    var tag = await _db.Tags
+                        .FirstOrDefaultAsync(t => t.EpcTag == item.Epc);
+
+                    if (tag == null)
+                        throw new Exception($"Tag with EPC {item.Epc} was not found");
+
+                    var existsInSystem = await _db.StockTakingDetails
+                        .AnyAsync(x =>
+                            x.SttId == dto.SttId &&
+                            x.TagId == tag.Id &&
+                            x.Action == TakingAction.SYSTEM
+                        );
+
+                    if (!existsInSystem)
+                        throw new Exception($"Tag {tag.TagId} is not included in stock taking snapshot");
+
+                    var alreadyFound = await _db.StockTakingDetails
+                        .AnyAsync(x =>
+                            x.SttId == dto.SttId &&
+                            x.TagId == tag.Id &&
+                            x.Action == TakingAction.FOUND
+                        );
+
+                    if (alreadyFound)
+                        continue;
+
+                    _db.StockTakingDetails.Add(new StockTakingDetail
+                    {
+                        StdId = Guid.NewGuid().ToString(),
+                        SttId = dto.SttId,
+                        TagId = tag.Id,
+                        ItemId = tag.ItemId,
+                        Action = TakingAction.FOUND,
+                        Remark = item.Remark
+                    });
+                }
+                else if (action == "REMOVE")
+                {
+                    if (string.IsNullOrWhiteSpace(item.TagId))
+                        throw new Exception("TagId is required for REMOVE action");
+
+                    var tag = await _db.Tags
+                        .FirstOrDefaultAsync(t => t.TagId == item.TagId);
+
+                    if (tag == null)
+                        throw new Exception($"Tag {item.TagId} was not found");
+
+                    var existsInSystem = await _db.StockTakingDetails
+                        .AnyAsync(x =>
+                            x.SttId == dto.SttId &&
+                            x.TagId == tag.Id &&
+                            x.Action == TakingAction.SYSTEM
+                        );
+
+                    if (!existsInSystem)
+                        throw new Exception($"Tag {item.TagId} is not included in this stock taking snapshot");
+
+                    var alreadyRemove = await _db.StockTakingDetails
+                        .AnyAsync(x =>
+                            x.SttId == dto.SttId &&
+                            x.TagId == tag.Id &&
+                            x.Action == TakingAction.REMOVE
+                        );
+
+                    if (alreadyRemove)
+                        continue;
+
+                    _db.StockTakingDetails.Add(new StockTakingDetail
+                    {
+                        StdId = Guid.NewGuid().ToString(),
+                        SttId = dto.SttId,
+                        TagId = tag.Id,
+                        ItemId = tag.ItemId,
+                        Action = TakingAction.REMOVE,
+                        Remark = item.Remark
+                    });
+                }
+                else if (action == "ADD_MANUAL")
+                {
+                    if (string.IsNullOrWhiteSpace(item.NewTagId))
+                        throw new Exception("NewTagId is required for ADD_MANUAL action");
+
+                    if (string.IsNullOrWhiteSpace(item.ItemId))
+                        throw new Exception("ItemId is required for ADD_MANUAL action");
+
+                    var tag = await _db.Tags
+                        .FirstOrDefaultAsync(x =>
+                            x.TagId == item.NewTagId ||
+                            x.EpcTag == item.NewTagId
+                        );
+
+                    if (tag == null)
+                        throw new Exception($"Replacement tag {item.NewTagId} was not found");
+
+                    if (tag.Status != TagStatus.STANDBY && tag.Status != TagStatus.PRINTED)
+                        throw new Exception("Replacement tag must be in STANDBY or PRINTED status");
+
+                    if (tag.ItemId != null && tag.ItemId != item.ItemId)
+                        throw new Exception("Replacement tag item does not match selected item");
+
+                    var alreadyUsed = await _db.StockTakingDetails
+                        .AnyAsync(x =>
+                            x.SttId == dto.SttId &&
+                            x.TagId == tag.Id
+                        );
+
+                    if (alreadyUsed)
+                        continue;
+
+                    _db.StockTakingDetails.Add(new StockTakingDetail
+                    {
+                        StdId = Guid.NewGuid().ToString(),
+                        SttId = dto.SttId,
+                        TagId = tag.Id,
+                        ItemId = item.ItemId,
+                        Action = TakingAction.ADD_MANUAL,
+                        Remark = item.Remark
+                    });
+                }
+                else
+                {
+                    throw new Exception($"Invalid action: {item.Action}");
+                }
+            }
+
+            await _db.SaveChangesAsync();
+            await trx.CommitAsync();
+
+            DailyFileLogger.Info(
+                $"Operator submit success. SttId={dto.SttId}, Count={dto.Items.Count}"
+            );
+        }
+        catch (Exception ex)
+        {
+            await trx.RollbackAsync();
+
+            DailyFileLogger.Error("OperatorSubmitAsync error", ex);
+
+            throw;
+        }
+    }
+
+
 
     public async Task<object> GetCompareAsync(string sttId)
     {
@@ -573,6 +731,7 @@ public class StockTakingService : IStockTakingService
                             };
         });
     }
+
     public async Task FinalizeAsync(StockTakingFinalizeDto dto, string user)
     {
         using var trx = await _db.Database.BeginTransactionAsync();
@@ -682,7 +841,6 @@ public class StockTakingService : IStockTakingService
             tag.Status = TagStatus.IN_STOCK;
             tag.ItemId = add.ItemId;
             tag.UpdatedBy = user;
-            tag.UpdatedAt = DateTime.UtcNow;
             tag.UpdatedAt = DateTime.UtcNow;
 
             var systemDetailForItem = systemDetails.FirstOrDefault(d => d.ItemId == add.ItemId);

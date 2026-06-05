@@ -286,6 +286,8 @@
                 return;
             }
 
+            const availableStock = parseInt(stock) || 0;
+
             row.find(".stock-info").html(`
                 Available Stock:
                 <span class="font-weight-bold text-primary">
@@ -296,6 +298,7 @@
             row.find(".qty").attr("max", availableStock);
 
             const qty = parseInt(row.find(".qty").val()) || 0;
+
             if (qty > availableStock) {
                 row.find(".qty").addClass("is-invalid");
                 row.find(".qty-error").text(`Qty exceeds available stock (${availableStock})`);
