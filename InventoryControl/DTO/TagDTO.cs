@@ -31,18 +31,17 @@ public class PrintHistoryResponseDto
     public DateTime CreatedAt { get; set; }
 }
 
-public class PrintDto
-{
-    public string ItemName { get; set; }
-    public int Qty { get; set; }
-}
+//public class PrintDto
+//{
+//    public string ItemName { get; set; }
+//    public int Qty { get; set; }
+//}
 
 public class StockResponseDto
 {
     public string ItemId { get; set; }
     public string ItemName { get; set; }
     public int TotalStock { get; set; }
-    public int CriticalStock { get; set; }
     public int MinimumStock { get; set; }
 }
 

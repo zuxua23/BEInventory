@@ -41,25 +41,19 @@ public class PrintTagRegisService : IPrintTagRegisService
 
             var item = await GetItemAsync(dto.ItemId);
 
-            var location =
-                await GetStagingLocationAsync();
+            var location = await GetStagingLocationAsync();
 
             var tags = new List<Tag>();
 
-            var histories =
-                new List<HistoryPrint>();
+            var histories = new List<HistoryPrint>();
 
-            var printCommands =
-                new List<string>();
+            var printCommands = new List<string>();
 
-            using var trx =
-                await _db.Database
-                    .BeginTransactionAsync();
+            using var trx = await _db.Database.BeginTransactionAsync();
 
             try
             {
-                var currentNumber =
-                    await GetCurrentRunningNumberAsync();
+                var currentNumber = await GetCurrentRunningNumberAsync();
 
                 for (int i = 0; i < dto.Qty; i++)
                 {
@@ -103,9 +97,7 @@ public class PrintTagRegisService : IPrintTagRegisService
 
                 _db.Tags.AddRange(tags);
 
-                _db.Histories.AddRange(
-                    histories
-                );
+                _db.Histories.AddRange( histories );
 
                 await _db.SaveChangesAsync();
 
@@ -142,15 +134,11 @@ public class PrintTagRegisService : IPrintTagRegisService
         }
     }
 
-    public async Task<string> PrintBulkAsync(
-        List<PrintTagDto> list,
-        string user
-    )
+    public async Task<string> PrintBulkAsync( List<PrintTagDto> list, string user )
     {
         try
         {
-            var batchNo =
-                $"PRN-{DateTime.UtcNow:yyyyMMddHHmmss}";
+            var batchNo = $"PRN-{DateTime.UtcNow:yyyyMMddHHmmss}";
 
             foreach (var dto in list)
             {
@@ -180,10 +168,7 @@ public class PrintTagRegisService : IPrintTagRegisService
         }
     }
 
-    public async Task RegisterAsync(
-        TagRegistrationDto dto,
-        string user
-    )
+    public async Task RegisterAsync( TagRegistrationDto dto, string user )
     {
         try
         {
@@ -209,11 +194,9 @@ public class PrintTagRegisService : IPrintTagRegisService
                 );
             }
 
-            var reference =
-                $"REG-{DateTime.UtcNow:yyyyMMddHHmmss}";
+            var reference = $"REG-{DateTime.UtcNow:yyyyMMddHHmmss}";
 
-            var histories =
-                new List<HistoryPrint>();
+            var histories = new List<HistoryPrint>();
 
             foreach (var tag in tags)
             {
@@ -317,10 +300,7 @@ public class PrintTagRegisService : IPrintTagRegisService
         return long.Parse(lastTag.TagId.Substring(3));
     }
 
-    private async Task PrintToPrinterAsync(
-        string sbpl,
-        string user
-    )
+    private async Task PrintToPrinterAsync( string sbpl, string user )
     {
         var printerName = _config["PrinterSettings:PrinterName"];
 
@@ -329,12 +309,7 @@ public class PrintTagRegisService : IPrintTagRegisService
         await Task.CompletedTask;
     }
 
-    private Tag CreateTag(
-        Item item,
-        Location location,
-        long runningNumber,
-        string user
-    )
+    private Tag CreateTag(  Item item, Location location, long runningNumber,  string user )
     {
         return new Tag
         {
@@ -349,11 +324,7 @@ public class PrintTagRegisService : IPrintTagRegisService
         };
     }
 
-    private HistoryPrint CreatePrintHistory(
-            Tag tag,
-            string batchNo,
-            string user
-        )
+    private HistoryPrint CreatePrintHistory( Tag tag, string batchNo, string user )
     {
         return new HistoryPrint
         {
@@ -368,11 +339,7 @@ public class PrintTagRegisService : IPrintTagRegisService
         };
     }
 
-    private HistoryPrint CreateRegisterHistory(
-            Tag tag,
-            string reference,
-            string user
-        )
+    private HistoryPrint CreateRegisterHistory( Tag tag, string reference, string user )
     {
         return new HistoryPrint
         {
@@ -398,28 +365,29 @@ public class PrintTagRegisService : IPrintTagRegisService
         }
     }
 
+
     private const string SBPL_TEMPLATE = @"
-A
-A3V+00000H+0000CS6#F5A1V00384H0913
-ZAPSWKpercobaan1 
-IP0e:h,epc:{epcTag},fsw:1;
-%0H0425V00303P02
-RH0,SATO0.ttf,0,034,034,SATO LABEL SOLUTIONS
-%0H0656V001162D30,L,07,1,0
-DN0009,{qrTag}
-%0H0083V00303P02
-RH0,SATO0.ttf,0,034,030,{printDate}    
-%0H0684V00053P02
-RH0,SATO0.ttf,0,040,042,1 UNIT
-%0H0083V00275P02
-RH0,SATO0.ttf,0,022,025,Made in Indonesia
-%0H0083V00053P02
-RH0,SATO0.ttf,0,040,042,{itemName}
-%0H0083V00107P02
-RH0,SATO0.ttf,0,041,034,{itemId}
-%0H0083V00150P02
-RH0,SATO0.ttf,0,040,030,{itemDesc}
-Q1Z";
+    A
+    A3V+00000H+0000CS6#F5A1V00384H0913
+    ZAPSWKpercobaan1 
+    IP0e:h,epc:{epcTag},fsw:1;
+    %0H0425V00303P02
+    RH0,SATO0.ttf,0,034,034,SATO LABEL SOLUTIONS
+    %0H0656V001162D30,L,07,1,0
+    DN0009,{qrTag}
+    %0H0083V00303P02
+    RH0,SATO0.ttf,0,034,030,{printDate}    
+    %0H0684V00053P02
+    RH0,SATO0.ttf,0,040,042,1 UNIT
+    %0H0083V00275P02
+    RH0,SATO0.ttf,0,022,025,Made in Indonesia
+    %0H0083V00053P02
+    RH0,SATO0.ttf,0,040,042,{itemName}
+    %0H0083V00107P02
+    RH0,SATO0.ttf,0,041,034,{itemId}
+    %0H0083V00150P02
+    RH0,SATO0.ttf,0,040,030,{itemDesc}
+    Q1Z";
 
     private string BuildSBPL(
         string epcTag,
@@ -512,6 +480,7 @@ public class PrintTagRegisService : IPrintTagRegisService
             var data = await _db.Tags
                 .AsNoTracking()
                 .Where(t => !t.IsDelete)
+                .OrderByDescending(t => t.CreatedAt)
                 .Select(t =>
                     new TagResponseDto
                     {
@@ -580,6 +549,7 @@ public class PrintTagRegisService : IPrintTagRegisService
             throw;
         }
     }
+
 
     public async Task<List<StockResponseDto>> GetStockPerItemAsync()
     {

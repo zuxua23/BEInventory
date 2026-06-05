@@ -22,8 +22,7 @@ public class StockPreparationService : IStockPreparationService
         string user
     )
     {
-        using var trx =
-            await _db.Database.BeginTransactionAsync();
+        using var trx = await _db.Database.BeginTransactionAsync();
 
         try
         {

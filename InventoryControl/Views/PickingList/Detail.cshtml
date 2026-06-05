@@ -183,7 +183,7 @@
             });
 
             if (selectedId) {
-                $(selectElement).trigger('change');
+                $(selectElement).trigger("change");
             }
             
             if (disabled) {
@@ -213,7 +213,9 @@
 
                 $("#details").append(`
 
-                   <div class="detail-item card border-0 shadow-sm mb-3 p-3">
+                   <div class="detail-item card border-0 shadow-sm mb-3 p-3"
+                        data-old-item-id="${selectedId}"
+                        data-old-qty="${qty}">
                        <div class="row align-items-start">
                            <div class="col-md-5 d-flex flex-column">
                                <select class="form-control select2 item-select"></select>
@@ -267,44 +269,41 @@
                 loadItemDropdown(select, selectedId,disabled);
         }
 
-        $(document).on( "change",".item-select",
 
-            async function () {
+        $(document).on("change", ".item-select", async function () {
 
-                const row = $(this).closest(".detail-item");
+            const row = $(this).closest(".detail-item");
+            const itemId = $(this).val();
 
-                const itemId = $(this).val();
+            if (!itemId) return;
 
-                if (!itemId) return;
+            const stock = await Api.get( `/api/pickinglist/${itemId}/available-stock-edit?doId=${id}`);
 
-                const stock = await Api.get(
-                    `/api/item/${itemId}/available-stock`
-                );
-
-                if (stock == null) {
-
-                    row.find(".stock-info")
-                        .html(`
-                            <span class="text-danger">
-                                Failed to load stock
-                            </span>
-                        `);
-
-                    return;
-                }
-
-                row.find(".stock-info")
-                    .html(`
-                        Available Stock:
-                        <span class="font-weight-bold text-primary">
-                            ${stock}
-                        </span>
-                    `);
-
-                row.find(".qty")
-                    .attr("max", stock);
+            if (stock == null) {
+                row.find(".stock-info").html(`
+                    <span class="text-danger">Failed to load stock</span>
+                `);
+                return;
             }
-        );
+
+            row.find(".stock-info").html(`
+                Available Stock:
+                <span class="font-weight-bold text-primary">
+                    ${availableStock}
+                </span>
+            `);
+
+            row.find(".qty").attr("max", availableStock);
+
+            const qty = parseInt(row.find(".qty").val()) || 0;
+            if (qty > availableStock) {
+                row.find(".qty").addClass("is-invalid");
+                row.find(".qty-error").text(`Qty exceeds available stock (${availableStock})`);
+            } else {
+                row.find(".qty").removeClass("is-invalid");
+                row.find(".qty-error").text("");
+            }
+        });
 
         $(document).on(
             "input",

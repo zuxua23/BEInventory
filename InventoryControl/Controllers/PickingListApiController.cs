@@ -34,6 +34,16 @@ public class PickingListApiController : ControllerBase
         return Ok(statusCount);
     }
 
+    [HttpGet("{itemId}/available-stock-edit")]
+    public async Task<IActionResult> GetAvailableStockForEdit(
+    string itemId,
+    [FromQuery] string? doId)
+    {
+        var stock = await _service.GetAvailableStockForEditAsync(itemId, doId);
+        return Ok(stock);
+    }
+
+
     [HttpGet("{id}")]
     [AuthorizePermissionHybrid("PICKINGLIST_GET")]
     public async Task<IActionResult> GetById(string id)

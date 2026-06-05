@@ -358,6 +358,10 @@ public class PickingListService : IPickingListService
             _db.DODetailTags.RemoveRange(oldRelations);
 
             _db.DODetails.RemoveRange(doEntity.Details);
+
+            await _db.SaveChangesAsync();
+
+
             // UPDATE
             doEntity.DoNumber = dto.DoNumber;
             doEntity.UpdatedBy = updatedBy;
@@ -544,5 +548,29 @@ public class PickingListService : IPickingListService
 
             throw;
         }
+    }
+
+    public async Task<int> GetAvailableStockForEditAsync(string itemId, string? doId)
+    {
+        var stockFree = await _db.Tags
+            .CountAsync(x =>
+                x.ItemId == itemId &&
+                x.Status == TagStatus.IN_STOCK &&
+                !x.IsDelete
+            );
+
+        if (string.IsNullOrEmpty(doId))
+            return stockFree;
+
+        var stockInCurrentDO = await _db.DODetailTags
+            .Include(x => x.DODetail)
+            .Include(x => x.Tag)
+            .CountAsync(x =>
+                x.DODetail.DoId == doId &&
+                x.Tag.ItemId == itemId &&
+                !x.Tag.IsDelete
+            );
+
+        return stockFree + stockInCurrentDO;
     }
 }
