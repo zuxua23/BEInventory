@@ -6,6 +6,7 @@ namespace InventoryControl.Service.Interfaces;
 public interface IPickingListService
 {
     Task<List<DOResponseDto>> GetAllAsync();
+    Task<List<DOResponseDto>> GetDoItemAsync();
     Task<DOStatusCountDto> GetDOStatusCountAsync();
     Task<int> GetAvailableStockForEditAsync(string itemId, string? doId);
     Task<DO?> GetByIdAsync(string id);

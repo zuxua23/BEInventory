@@ -27,6 +27,13 @@ public class PickingListApiController : ControllerBase
         return Ok(await _service.GetAllAsync());
     }
 
+    [HttpGet("items")]
+    [AuthorizePermissionHybrid("PICKINGLIST_GET")]
+    public async Task<IActionResult> GetDoItem()
+    {
+        return Ok(await _service.GetDoItemAsync());
+    }
+
     [HttpGet("count-do")]
     public async Task<IActionResult> GetDOStatusCount()
     {

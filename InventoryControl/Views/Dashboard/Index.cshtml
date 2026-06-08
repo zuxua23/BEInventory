@@ -133,15 +133,15 @@
 
                                         <div class="dash-card-header-left">
 
-                                                <span class="dash-card-dot dash-card-dot-orange"></span>
-                                                <span class="dash-card-title">
-                                                     Low Stock Alert
-                                                </span>
+                                            <span class="dash-card-dot dash-card-dot-orange"></span>
+                                            <span class="dash-card-title">
+                                                Low Stock Alert
+                                            </span>
                                         </div>
 
-                                            <span class="dash-card-subtitle">
-                                                Inventory items below minimum stock
-                                            </span>
+                                        <span class="dash-card-subtitle">
+                                            Inventory items below minimum stock
+                                        </span>
                                     </div>
 
                                     <div class="dash-table-wrap dash-table-fixed">
@@ -177,11 +177,11 @@
 
                                     <div class="dash-card-header-left">
 
-                                            <span class="dash-card-dot dash-card-dot-blue"></span>
+                                        <span class="dash-card-dot dash-card-dot-blue"></span>
 
-                                            <span class="dash-card-title">
-                                                Tag Status Distribution
-                                            </span>
+                                        <span class="dash-card-title">
+                                            Tag Status Distribution
+                                        </span>
                                     </div>
 
                                     <span class="dash-card-subtitle">
@@ -219,11 +219,11 @@
 
                                 </div>
                             </div>
-                            <div class="dash-card dash-chart-card mt-3">    
+                            <div class="dash-card dash-chart-card mt-3">
 
                                 <div class="dash-card-header d-flex justify-content-between align-items-center">
                                     <div class="dash-card-header-left">
-                                        <span class="dash-card-dot dash-card-dot-orange"></span>
+                                        <span class="dash-card-dot dash-card-dot-green"></span>
                                         <span class="dash-card-title">
                                             Picking List Status
                                         </span>
@@ -276,6 +276,15 @@
             loadTagStatusChart();
             loadPickingStatusChart();
         });
+
+        function escapeHtml(value) {
+            return String(value ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
 
         async function loadDashboard() {
 
@@ -342,41 +351,49 @@
 
             activityData.forEach(a => {
 
-                let badgeClass =
-                    "dash-badge-prep";
+                const action = String(a.action || "").toUpperCase();
+                const user = String(a.user || "").toUpperCase();
 
-                if (a.action.includes("DELETE")) {
-                    badgeClass =
-                        "dash-badge-draft";
+                let actionClass = "dash-action-default";
+
+                if (action.includes("LOGIN")) {
+                    actionClass = "dash-action-login";
+                } else if (action.includes("UPDATE")) {
+                    actionClass = "dash-action-update";
+                } else if (action.includes("CREATE") || action.includes("INSERT")) {
+                    actionClass = "dash-action-create";
+                } else if (action.includes("DELETE")) {
+                    actionClass = "dash-action-delete";
                 }
 
-                if (a.action.includes("LOGIN")) {
-                    badgeClass =
-                        "dash-badge-done";
-                }
+                const userClass = user.startsWith("USR")
+                    ? "dash-user-normal"
+                    : "dash-user-admin";
 
                 activityHtml += `
                     <tr>
                         <td>
                             <div class="dash-activity-time">
                                 <span class="dash-do-num">
-                                    ${a.time}
+                                    ${escapeHtml(a.time)}
                                 </span>
                             </div>
                         </td>
                         <td>
                             <div class="dash-activity-cell">
                                 <div class="dash-activity-action">
-                                    ${a.action}
+                                    <span class="dash-activity-badge ${actionClass}">
+                                        ${escapeHtml(a.action)}
+                                    </span>
                                 </div>
                                 <div class="dash-activity-entity">
-                                    ${a.entity}
+                                    ${escapeHtml(a.entity)}
                                 </div>
                             </div>
                         </td>
                         <td class="dash-stock-col">
-                            <span class="dash-badge ${badgeClass}">
-                                ${a.user}
+                            <span class="dash-user-pill ${userClass}">
+                                ${escapeHtml(a.user)}
                             </span>
                         </td>
                     </tr>
@@ -729,8 +746,8 @@
                 const data = await res.json();
 
                 const lowStockItems = data
-                    .filter(x => x.totalStock <= x.minimumStock)
-                    .sort((a, b) => a.totalStock - b.totalStock);
+                    .filter(x => Number(x.minimumStock) > 0 && Number(x.totalStock) <= Number(x.minimumStock))
+                    .sort((a, b) => Number(a.totalStock) - Number(b.totalStock));
 
                 let html = "";
 
@@ -748,28 +765,39 @@
 
                     lowStockItems.slice(0, 10).forEach(item => {
 
+                        const totalStock = Number(item.totalStock || 0);
+                        const minimumStock = Number(item.minimumStock || 0);
+
+                        const conditionClass = totalStock <= 0
+                            ? "dash-stock-critical"
+                            : "dash-stock-low";
+
+                        const conditionText = totalStock <= 0
+                            ? "Critical"
+                            : "Low";
+
                         html += `
                             <tr>
                                 <td>
                                     <div class="dash-item-cell">
                                         <div class="dash-item-name">
-                                            ${item.itemName}
+                                            ${escapeHtml(item.itemName)}
                                         </div>
                                         <div class="dash-item-sub">
-                                            Minimum stock: ${item.minimumStock}
+                                            Minimum stock: ${minimumStock}
                                         </div>
                                     </div>
                                 </td>
 
                                 <td class="dash-stock-col">
                                     <span class="dash-stock-number">
-                                        ${item.totalStock}
+                                        ${totalStock}
                                     </span>
                                 </td>
 
                                 <td class="dash-stock-col">
-                                    <span class="dash-stock-low">
-                                        Low
+                                    <span class="${conditionClass}">
+                                        ${conditionText}
                                     </span>
                                 </td>
                             </tr>

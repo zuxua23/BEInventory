@@ -27,7 +27,47 @@ public class PickingListService : IPickingListService
             );
 
             var result = await _db.DOs
-                .Where(x => !x.IsDelete)
+             .AsNoTracking()
+             .Where(x => !x.IsDelete)
+             .Select(x => new DOResponseDto
+             {
+                 DoId = x.DoId,
+                 DoNumber = x.DoNumber,
+                 ScannerType = x.ScannerType,
+                 Status = x.Status.ToString(),
+                 CreatedAt = x.CreatedAt
+             })
+             .OrderByDescending(x => x.CreatedAt)
+             .ToListAsync();
+
+            DailyFileLogger.Info(
+                $"Successfully retrieved {result.Count} delivery order(s)."
+            );
+
+            return result;
+        }
+        catch (Exception ex)
+        {
+            DailyFileLogger.Error(
+                "An error occurred while retrieving delivery orders.",
+                ex
+            );
+
+            throw;
+        }
+    }
+
+    public async Task<List<DOResponseDto>> GetDoItemAsync()
+    {
+        try
+        {
+            DailyFileLogger.Info(
+                "Retrieving all delivery order items."
+            );
+
+            var result = await _db.DOs
+                .Where(x =>
+                    !x.IsDelete && x.Status == DoStatus.PREPARATION)
                 .Include(x => x.Details)
                     .ThenInclude(d => d.Item)
                 .Include(x => x.Details)

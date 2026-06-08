@@ -74,7 +74,7 @@
                         <div class="col-md-4">
                             <div class="card shadow-lg h-100">
 
-                                <div class="card-header bg-success text-white">
+                                <div class="card-header card-header-gradient-success">
                                     <h6 class="mb-0">
                                         <i class="fas fa-info-circle mr-2"></i>Status
                                     </h6>
@@ -175,32 +175,28 @@
                         <div class="col-md-4">
                             <div class="card shadow-lg h-100">
 
-                                <div class="card-header bg-warning text-dark">
+                                <div class="card-header card-header-gradient-rfid">
                                     <h6 class="mb-0">
                                         <i class="fas fa-qrcode mr-2"></i>RFID Scanner
                                     </h6>
                                 </div>
 
                                 <div class="card-body d-flex flex-column justify-content-center text-center">
-                                    <button id="settingReaderBtn"
-                                            class="btn btn-info btn-block mb-3"
+                                    <button id="settingReaderBtn" class="btn btn-gradient-secondary btn-block mb-3"
                                             onclick="openReaderSetting()">
                                         <i class="fas fa-cog mr-2"></i>Setting Reader
                                     </button>
 
-                                    <button id="startScanBtn"
-                                            class="btn btn-warning btn-block mb-3"
+                                    <button id="startScanBtn" class="btn btn-gradient-primary btn-block mb-3"
                                             onclick="startScanning()">
-                                        <i class="fas fa-play mr-2"></i>Start Scan
+                                        <i class="fas fa-play mr-2"></i>Start Reading
                                     </button>
 
-                                    <button class="btn btn-danger btn-block"
-                                            onclick="stopScan()">
-                                        <i class="fas fa-stop mr-2"></i>Stop Scan
+                                    <button class="btn btn-gradient-danger btn-block mb-3" onclick="stopScan()">
+                                        <i class="fas fa-stop mr-2"></i>Stop Reading
                                     </button>
 
-                                    <button id="confirmBtn"
-                                            class="btn btn-success btn-block mt-3"
+                                    <button id="confirmBtn" class="btn btn-gradient-success btn-block mb-3"
                                             onclick="confirmStockOut()"
                                             disabled>
                                         <i class="fas fa-check mr-2"></i>Confirm Stock Out
@@ -395,7 +391,7 @@
 
         async function loadDODropdown() {
 
-            const data = await Api.get("/api/pickinglist");
+            const data = await Api.get("/api/pickinglist/items");
             if (!data) return Alert.error("Failed to load DO data");
 
             let options = `<option value="">-- Select DO --</option>`;
@@ -439,6 +435,34 @@
             document.querySelector('.select2-container--open .select2-search__field').focus();
         });
 
+
+        function buildPowerOptions(selectedValue) {
+            let html = "";
+
+            for (let i = 33; i >= 10; i--) {
+                html += `
+                    <option value="${i}" ${Number(selectedValue) === i ? "selected" : ""}>
+                        ${i} dBm
+                    </option>
+                `;
+            }
+
+            return html;
+        }
+
+        function buildSensitivityOptions(selectedValue) {
+            let html = "";
+
+            for (let i = -90; i <= -30; i++) {
+                html += `
+                    <option value="${i}" ${Number(selectedValue) === i ? "selected" : ""}>
+                        ${i} dBm
+                    </option>
+                `;
+            }
+
+            return html;
+        }
 
         async function openReaderSetting() {
             const readerId = $("#rdrIdSelect").val();
@@ -491,36 +515,31 @@
 
                         <td>
                             <div class="input-group">
-                                <input type="number"
-                                       class="form-control tx-power"
-                                       value="${setting.txPower}"
-                                       min="0"
-                                       max="32"
-                                       step="0.5"
-                                           ${!setting.isEnabled ? "disabled" : ""}>
-
-                                <div class="input-group-append">
-                                    <span class="input-group-text">dBm</span>
-                                </div>
+                                <select class="form-control form-control-sm tx-power"
+                                        ${!setting.isEnabled ? "disabled" : ""}>
+                                    ${buildPowerOptions(setting.txPower)}
+                                </select>
                             </div>
                         </td>
 
                         <td>
                             <div class="input-group">
-                                <input type="number"
-                                       class="form-control sensitivity"
-                                       value="${setting.sensitivity}"
-                                       step="0.5"
-                                           ${!setting.isEnabled ? "disabled" : ""}>
-
-                                <div class="input-group-append">
-                                    <span class="input-group-text">dBm</span>
-                                </div>
+                                <select class="form-control form-control-sm sensitivity"
+                                        ${!setting.isEnabled ? "disabled" : ""}>
+                                    ${buildSensitivityOptions(setting.sensitivity)}
+                                </select>
                             </div>
                         </td>
                     </tr>
                 `);
             }
+                $(".tx-power, .sensitivity").select2({
+                theme: "bootstrap4",
+                width: "100%",
+                dropdownParent: $("#readerSettingModal"),
+                dropdownCssClass: "reader-setting-select2",
+                minimumResultsForSearch: Infinity
+            });
         }
 
         $(document).on(
@@ -961,6 +980,12 @@
         });
 
         $('#readerSettingModal').on('hidden.bs.modal', function () {
+
+            $(".tx-power, .sensitivity").each(function () {
+                if ($(this).hasClass("select2-hidden-accessible")) {
+                    $(this).select2("destroy");
+                }
+            });
 
             $("#readerSettingBody").empty();
 

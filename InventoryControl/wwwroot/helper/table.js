@@ -10,6 +10,8 @@
                 responsive: true,
                 pageLength: options.pageLength || 5,
                 lengthMenu: [[5, 10, 25], [5, 10, 25]],
+                pagingType: "full_numbers",
+
 
                 data: options.data || null,
                 columns: options.columns || null,
@@ -28,7 +30,7 @@
                     },
                     info: "Showing _START_ to _END_ of _TOTAL_ data"
                 },
-
+                    
                 dom:
                     "<'row mb-3'<'col-md-6'l><'col-md-6'f>>" +
                     "<'table-responsive't>" +
@@ -55,15 +57,19 @@
                     const pagination = $(this).closest('.dataTables_wrapper').find('.dataTables_paginate ul');
                     pagination.find("li").hide();
 
-                    pagination.find('.previous').show();
-                    pagination.find('.next').show();
+                    pagination.find('.first').show();
+                    pagination.find('.last').show();
 
-                    pagination.find('li:first').show();
-                    pagination.find('li:last').show();
+                    pagination.find("li").each(function () {
+                        const text = $(this).text().trim();
+                        const pageNumber = parseInt(text);
 
-                    pagination.find('li').each(function (index) {
-                        if (index - 1 >= start && index - 1 < end) {
-                            $(this).show();
+                        if (!isNaN(pageNumber)) {
+                            const pageIndex = pageNumber - 1;
+
+                            if (pageIndex >= start && pageIndex < end) {
+                                $(this).show();
+                            }
                         }
                     });
                 }
