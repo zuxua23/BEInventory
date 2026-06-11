@@ -533,30 +533,47 @@ public class PickingListService : IPickingListService
                 );
             }
 
+            if (doData.Status != DoStatus.DRAFT)
+            {
+                DailyFileLogger.Warn(
+                    $"Delete failed. Delivery order '{doData.DoNumber}' cannot be deleted because status is '{doData.Status}'.",
+                    deletedBy
+                );
+
+                throw new Exception("Only draft delivery order can be deleted.");
+            }
+
+            var now = DateTime.UtcNow;
+
             // RELEASE TAGS
             var relations = await _db.DODetailTags
                 .Include(x => x.Tag)
                 .Include(x => x.DODetail)
                 .Where(x => x.DODetail.DoId == id)
                 .ToListAsync();
+
             var details = await _db.DODetails
                 .Where(x => x.DoId == id)
                 .ToListAsync();
 
-            _db.DODetails.RemoveRange(details);
 
             foreach (var relation in relations)
             {
-                relation.Tag.Status = TagStatus.IN_STOCK;
-                relation.Tag.UpdatedBy = deletedBy;
-                relation.Tag.UpdatedAt = DateTime.UtcNow;
+                if (relation.Tag != null &&
+                    relation.Tag.Status == TagStatus.RESERVED)
+                {
+                    relation.Tag.Status = TagStatus.IN_STOCK;
+                    relation.Tag.UpdatedBy = deletedBy;
+                    relation.Tag.UpdatedAt = now;
+                }
             }
 
             _db.DODetailTags.RemoveRange(relations);
+            _db.DODetails.RemoveRange(details);
 
             doData.IsDelete = true;
             doData.UpdatedBy = deletedBy;
-            doData.UpdatedAt = DateTime.UtcNow;
+            doData.UpdatedAt = now;
 
             await _db.SaveChangesAsync();
 

@@ -152,10 +152,10 @@ body {
 
 
 .btn-end {
-    background: linear-gradient( 135deg, #dc3545 0%, #e35d6a 100% );
-    color: white;
-    border: none;
-    box-shadow: 0 4px 12px rgba(220, 53, 69, 0.25);
+    background: linear-gradient( 135deg, #dc3545 0%, #e35d6a 100% ) !important;
+    color: white !important;
+    border: none !important;
+    box-shadow: 0 4px 12px rgba(220, 53, 69, 0.25) !important;
 }
 
     .btn-end:hover {

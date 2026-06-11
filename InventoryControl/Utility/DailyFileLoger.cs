@@ -8,8 +8,7 @@ public static class DailyFileLogger
     private static readonly object _lock =
         new object();
 
-    private static string _baseLogDirectory =
-        "C:\\Users\\User\\source\\repos\\InventoryControl\\InventoryControl\\Logs\\";
+    private static string _baseLogDirectory = "Logs";
 
     private static string _appLogDirectory =
         Path.Combine(

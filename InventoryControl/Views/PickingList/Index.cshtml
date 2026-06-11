@@ -229,6 +229,8 @@
         function renderAction(data) {
 
             let buttons = `<div class="btn-group btn-group-sm">`;
+            const status = (data.status || "").toString().toUpperCase();
+            const isDraft = status === "DRAFT";
 
             if (canUpdate) {
                 buttons += `
@@ -238,7 +240,7 @@
                 `;
             }
 
-            if (canDelete) {
+            if (canDelete  && isDraft) {
                 buttons += `
                     <button class="btn btn-danger"
                             onclick="deletePickingList('${data.doId}')">
@@ -454,14 +456,22 @@
 
         async function deletePickingList(id) {
 
-            const confirm = await Alert.deleteConfirm("Picking List");
+            const confirm = await Alert.confirm({
+                title: "Delete Draft Picking List?",
+                text: "This action cannot be undone.",
+                icon: "warning",
+                confirmText: "Delete",
+                cancelText: "Cancel",
+                confirmColor: "#dc3545"
+            });
+
             if (!confirm.isConfirmed) return;
 
             const res = await Api.delete(`/api/pickinglist/${id}`);
 
             if (res && res.ok) {
 
-                await Alert.success("Deleted successfully");
+                await Alert.success("Draft picking list deleted successfully");
                 loadDO();
             } else if (res && !res.ok) {
                   if (res.errorData?.type === "warning")

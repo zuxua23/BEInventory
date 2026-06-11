@@ -381,8 +381,36 @@
         let lastInvalidTime = null;
         const INVALID_ALERT_COOLDOWN = 10000;
         let isCompletedShown = false;
-        const invalidSound = new Audio('/sound/out.mp3');
 
+        function playInvalidBeep() {
+            try {
+                const AudioContext =
+                    window.AudioContext ||
+                    window.webkitAudioContext;
+
+                const ctx = new AudioContext();
+
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+
+                osc.type = "square";
+                osc.frequency.value = 250;
+                gain.gain.value = 0.2;
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                osc.start();
+
+                setTimeout(() => {
+                    osc.stop();
+                    ctx.close();
+                }, 350);
+
+            } catch (err) {
+                console.error("Failed to play invalid beep", err);
+            }
+        }
 
         $(document).ready(function () {
             loadDODropdown();
@@ -758,10 +786,7 @@
                         lastInvalidTag = invalid.tagId;
                         lastInvalidTime = now;
 
-                        invalidSound.pause();
-                        invalidSound.currentTime = 0;
-
-                        await invalidSound.play();
+                        playInvalidBeep();
 
                         Alert.error(`Invalid Tag : ${invalid.tagId}`);
                     }

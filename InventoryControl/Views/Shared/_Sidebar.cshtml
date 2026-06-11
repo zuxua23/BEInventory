@@ -183,13 +183,12 @@
         function logoutConfirm() {
             Swal.fire({
                 title: "Logout?",
-                text: "Keluar dari sistem?",
                 icon: "question",
                 showCancelButton: true,
                 confirmButtonColor: "#dc3545",
                 cancelButtonColor: "#6c757d",
                 confirmButtonText: "Logout",
-                cancelButtonText: "Batal"
+                cancelButtonText: "Cancel"
             }).then((result) => {
                 if (result.isConfirmed) {
                     window.location.href = "/auth/logout";

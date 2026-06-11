@@ -138,13 +138,13 @@
                 $("#password").val().trim();
 
             if (!username) {
-                Alert.warning("Username tidak boleh kosong");
+                Alert.warning("Username cannot be empty");
                 $("#username").focus();
                 return;
             }
 
             if (!password) {
-                Alert.warning("Password tidak boleh kosong");
+                Alert.warning("Password cannot be empty");
                 $("#password").focus();
                 return;
             }
@@ -257,25 +257,25 @@
                 $("#passwordDb").val().trim();
 
             if (!server) {
-                Alert.warning("Server tidak boleh kosong");
+                Alert.warning("Server cannot be empty");
                 $("#server").focus();
                 return;
             }
 
             if (!database) {
-                Alert.warning("Database tidak boleh kosong");
+                Alert.warning("Database cannot be empty");
                 $("#database").focus();
                 return;
             }
 
             if (!userId) {
-                Alert.warning("User Id tidak boleh kosong");
+                Alert.warning("User Id cannot be empty");
                 $("#userId").focus();
                 return;
             }
 
             if (!password) {
-                Alert.warning("Password database tidak boleh kosong");
+                Alert.warning("Database password cannot be empty");
                 $("#passwordDb").focus();
                 return;
             }

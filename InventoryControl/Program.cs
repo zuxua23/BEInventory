@@ -10,6 +10,13 @@ using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
+DailyFileLogger.SetLogDirectory(
+    Path.Combine(
+        builder.Environment.ContentRootPath,
+        "Logs"
+    )
+);
+
 builder.Services.AddHttpClient();
 
 

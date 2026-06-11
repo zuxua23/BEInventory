@@ -41,7 +41,7 @@ public class AuthController : Controller
         }
         catch (Exception e)
         {
-            TempData["LoginError"] = "Username atau password salah.";
+            TempData["LoginError"] = "Invalid Username or password.";
             return RedirectToAction("Index");
         }
     }
