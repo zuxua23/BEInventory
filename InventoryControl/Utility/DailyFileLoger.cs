@@ -8,7 +8,8 @@ public static class DailyFileLogger
     private static readonly object _lock =
         new object();
 
-    private static string _baseLogDirectory = "Logs";
+    private static string _baseLogDirectory =
+        "Logs";
 
     private static string _appLogDirectory =
         Path.Combine(
@@ -20,6 +21,12 @@ public static class DailyFileLogger
         Path.Combine(
             _baseLogDirectory,
             "Audit"
+        );
+
+    private static string _systemLogDirectory =
+        Path.Combine(
+            _baseLogDirectory,
+            "System"
         );
 
     public static void SetLogDirectory(
@@ -38,6 +45,12 @@ public static class DailyFileLogger
             Path.Combine(
                 _baseLogDirectory,
                 "Audit"
+            );
+
+        _systemLogDirectory =
+            Path.Combine(
+                _baseLogDirectory,
+                "System"
             );
     }
 
@@ -159,6 +172,29 @@ public static class DailyFileLogger
         );
     }
 
+    public static void System(
+        string message,
+        string? user = null,
+        [CallerMemberName]
+        string memberName = "",
+
+        [CallerFilePath]
+        string filePath = "",
+
+        [CallerLineNumber]
+        int lineNumber = 0
+    )
+    {
+        Write(
+            "SYSTEM",
+            message,
+            user,
+            memberName,
+            filePath,
+            lineNumber
+        );
+    }
+
     private static void Write(
         string level,
         string message,
@@ -171,9 +207,7 @@ public static class DailyFileLogger
         try
         {
             var targetDirectory =
-                level == "AUDIT"
-                    ? _auditLogDirectory
-                    : _appLogDirectory;
+                GetTargetDirectory(level);
 
             if (
                 !Directory.Exists(
@@ -197,9 +231,10 @@ public static class DailyFileLogger
                 );
 
             var fileName =
-                level == "AUDIT"
-                    ? $"audit-{date}.log"
-                    : $"app-{date}.log";
+                GetFileName(
+                    level,
+                    date
+                );
 
             var fullPath =
                 Path.Combine(
@@ -253,6 +288,31 @@ public static class DailyFileLogger
         {
             // Logging should never crash the application
         }
+    }
+
+    private static string GetTargetDirectory(
+        string level
+    )
+    {
+        return level switch
+        {
+            "AUDIT" => _auditLogDirectory,
+            "SYSTEM" => _systemLogDirectory,
+            _ => _appLogDirectory
+        };
+    }
+
+    private static string GetFileName(
+        string level,
+        string date
+    )
+    {
+        return level switch
+        {
+            "AUDIT" => $"audit-{date}.log",
+            "SYSTEM" => $"system-{date}.log",
+            _ => $"app-{date}.log"
+        };
     }
 
     private static void CleanOldLogs(

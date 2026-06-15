@@ -25,7 +25,7 @@ public class JwtTokenHelper
     {
         try
         {
-            SystemLogger.Info(
+            DailyFileLogger.System(
                 $"Starting JWT token generation for UserId '{user.UserId}'."
             );
 
@@ -118,7 +118,7 @@ public class JwtTokenHelper
                     token
                 );
 
-            SystemLogger.Info(
+            DailyFileLogger.System(
                 $"JWT token generated successfully. " +
                 $"UserId='{user.UserId}', " +
                 $"Roles='{roles.Count}', " +
@@ -130,7 +130,7 @@ public class JwtTokenHelper
         }
         catch (Exception ex)
         {
-            SystemLogger.Error(
+            DailyFileLogger.Error(
                 $"An error occurred while generating JWT token for UserId '{user.UserId}'.",
                 ex
             );

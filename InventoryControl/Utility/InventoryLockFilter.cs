@@ -49,7 +49,7 @@ public class InventoryLockFilter
                         .Request
                         .Path;
 
-                SystemLogger.Warn(
+                DailyFileLogger.System(
                     $"Inventory lock detected. " +
                     $"Blocked request '{endpoint}' " +
                     $"with method '{method}'."
@@ -72,7 +72,7 @@ public class InventoryLockFilter
         }
         catch (Exception ex)
         {
-            SystemLogger.Error(
+            DailyFileLogger.Error(
                 "An error occurred while validating inventory lock.",
                 ex
             );

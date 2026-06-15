@@ -17,7 +17,7 @@ public class ConfigService
     {
         try
         {
-            SystemLogger.Info(
+            DailyFileLogger.System(
                 $"Updating database configuration. Server='{dto.Server}', Database='{dto.Database}'."
             );
             var json = File.ReadAllText(_filePath);
@@ -30,13 +30,13 @@ public class ConfigService
 
             string output = JsonConvert.SerializeObject(obj, Formatting.Indented);
             File.WriteAllText(_filePath, output);
-            SystemLogger.Info(
+            DailyFileLogger.System(
                 "Application configuration updated successfully."
             );
         }
         catch (Exception ex)
         {
-            SystemLogger.Error(
+            DailyFileLogger.Error(
                 "Failed to update application configuration.",
                 ex
             );
@@ -59,7 +59,7 @@ public class ConfigService
             if (string.IsNullOrWhiteSpace(printerName))
                 throw new Exception("Printer name cannot be empty.");
 
-            SystemLogger.Info(
+            DailyFileLogger.System(
                 $"Updating printer configuration. PrinterName='{printerName}'."
             );
 
@@ -80,13 +80,13 @@ public class ConfigService
 
             File.WriteAllText(_filePath, output);
 
-            SystemLogger.Info(
+            DailyFileLogger.System(
                 "Printer configuration updated successfully."
             );
         }
         catch (Exception ex)
         {
-            SystemLogger.Error(
+            DailyFileLogger.Error(
                 "Failed to update printer configuration.",
                 ex
             );
@@ -118,7 +118,7 @@ public class ConfigService
         }
         catch (Exception ex)
         {
-            SystemLogger.Error(
+            DailyFileLogger.Error(
                 "Failed to get RFID advanced setting.",
                 ex
             );
@@ -157,11 +157,11 @@ public class ConfigService
                 obj.ToString(Formatting.Indented)
             );
 
-            SystemLogger.Info("RFID advanced setting updated successfully.");
+            DailyFileLogger.System("RFID advanced setting updated successfully.");
         }
         catch (Exception ex)
         {
-            SystemLogger.Error(
+            DailyFileLogger.Error(
                 "Failed to update RFID advanced setting.",
                 ex
             );

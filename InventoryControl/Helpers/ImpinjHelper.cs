@@ -33,13 +33,13 @@ public class ImpinjReaderService
     {
         try
         {
-            SystemLogger.Info(
+            DailyFileLogger.System(
                 $"Starting RFID reader connection. ReaderId='{readerId}', IP='{ip}'."
             );
 
             if (_readers.ContainsKey(readerId))
             {
-                SystemLogger.Warn(
+                DailyFileLogger.System(
                     $"RFID reader '{readerId}' is already running."
                 );
 
@@ -82,13 +82,13 @@ public class ImpinjReaderService
             {
                 try
                 {
-                    SystemLogger.Info(
+                    DailyFileLogger.System(
                         $"Attempting RFID reader connection. ReaderId='{readerId}', RemainingRetry='{retry}'."
                     );
 
                     reader.Connect(ip);
 
-                    SystemLogger.Info(
+                    DailyFileLogger.System(
                         $"RFID reader connected successfully. ReaderId='{readerId}'."
                     );
 
@@ -96,13 +96,13 @@ public class ImpinjReaderService
                 }
                 catch (Exception ex)
                 {
-                    SystemLogger.Warn(
+                    DailyFileLogger.System(
                         $"RFID reader connection failed. ReaderId='{readerId}', RemainingRetry='{retry}'."
                     );
 
                     if (retry == 0)
                     {
-                        SystemLogger.Error(
+                        DailyFileLogger.Error(
                             $"Failed to connect RFID reader '{readerId}'.",
                             ex
                         );
@@ -158,7 +158,7 @@ public class ImpinjReaderService
 
             reader.ApplySettings(settings);
 
-            SystemLogger.Info(
+            DailyFileLogger.System(
                 $"RFID reader settings applied successfully. ReaderId='{readerId}'."
             );
 
@@ -168,13 +168,13 @@ public class ImpinjReaderService
 
             _readers.TryAdd(readerId, reader);
 
-            SystemLogger.Info(
+            DailyFileLogger.System(
                 $"RFID reader started successfully. ReaderId='{readerId}'."
             );
         }
         catch (Exception ex)
         {
-            SystemLogger.Error(
+            DailyFileLogger.Error(
                 $"An error occurred while starting RFID reader '{readerId}'.",
                 ex
             );
@@ -187,13 +187,13 @@ public class ImpinjReaderService
     {
         try
         {
-            SystemLogger.Info(
+            DailyFileLogger.System(
                 $"Stopping RFID reader '{readerId}'."
             );
 
             if (!_readers.TryGetValue(readerId, out var reader))
             {
-                SystemLogger.Warn(
+                DailyFileLogger.System(
                     $"RFID reader '{readerId}' was not found."
                 );
 
@@ -209,13 +209,13 @@ public class ImpinjReaderService
 
             RfidSession.Remove(readerId);
 
-            SystemLogger.Info(
+            DailyFileLogger.System(
                 $"RFID reader stopped successfully. ReaderId='{readerId}'."
             );
         }
         catch (Exception ex)
         {
-            SystemLogger.Error(
+            DailyFileLogger.Error(
                 $"An error occurred while stopping RFID reader '{readerId}'.",
                 ex
             );
@@ -234,7 +234,7 @@ public class ImpinjReaderService
 
             if (string.IsNullOrWhiteSpace(readerId))
             {
-                SystemLogger.Warn(
+                DailyFileLogger.System(
                     "RFID tag event received without valid reader session."
                 );
 
@@ -245,7 +245,7 @@ public class ImpinjReaderService
         }
         catch (Exception ex)
         {
-            SystemLogger.Error(
+            DailyFileLogger.Error(
                 "An error occurred while processing RFID tag wrapper event.",
                 ex
             );
@@ -260,7 +260,7 @@ public class ImpinjReaderService
 
             if (string.IsNullOrWhiteSpace(doId))
             {
-                SystemLogger.Warn(
+                DailyFileLogger.System(
                     $"RFID session not found for ReaderId '{readerId}'."
                 );
 
@@ -312,7 +312,7 @@ public class ImpinjReaderService
         }
         catch (Exception ex)
         {
-            SystemLogger.Error(
+            DailyFileLogger.Error(
                 $"An error occurred while processing RFID tags for ReaderId '{readerId}'.",
                 ex
             );
@@ -341,14 +341,14 @@ public class ImpinjReaderService
 
             if (removedCount > 0)
             {
-                SystemLogger.Info(
+                DailyFileLogger.System(
                     $"RFID cache cleanup completed. Removed='{removedCount}'."
                 );
             }
         }
         catch (Exception ex)
         {
-            SystemLogger.Error(
+            DailyFileLogger.Error(
                 "An error occurred during RFID cache cleanup.",
                 ex
             );
