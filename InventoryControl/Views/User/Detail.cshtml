@@ -137,26 +137,34 @@
         <div class="modal-dialog">
             <div class="modal-content">
 
-                <div class="modal-header">
-                    <h5>Update Password</h5>
-                    <button class="close" data-dismiss="modal">&times;</button>
-                </div>
+                <form id="UpdatePasswordForm">
 
-                <div class="modal-body">
-                    <div class="form-group">
-                        <label><i class="fas fa-lock mr-2"></i>New Password</label>
-                        <input type="password" id="newPassword" class="form-control">
+                    <div class="modal-header">
+                        <h5>Update Password</h5>
+                        <button type="button" class="close" data-dismiss="modal">&times;</button>
                     </div>
-                </div>
 
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary action-btn" data-dismiss="modal">
-                        <i class="fas fa-times mr-1"></i>Cancel
-                    </button>
-                    <button type="submit" class="btn btn-primary btn-modern action-btn">
-                        <i class="fas fa-save mr-1"></i>Save
-                    </button>
-                </div>
+                    <div class="modal-body">
+                        <div class="form-group">
+                            <label><i class="fas fa-lock mr-2"></i>New Password</label>
+                            <input type="password"
+                                   id="newPassword"
+                                   class="form-control"
+                                   autocomplete="new-password">
+                        </div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary action-btn" data-dismiss="modal">
+                            <i class="fas fa-times mr-1"></i>Cancel
+                        </button>
+
+                        <button type="submit" class="btn btn-primary btn-modern action-btn">
+                            <i class="fas fa-save mr-1"></i>Save
+                        </button>
+                    </div>
+
+                </form>
 
             </div>
         </div>
@@ -309,6 +317,11 @@
 
             }
         }
+
+        $("#UpdatePasswordForm").submit(async function (e) {
+            e.preventDefault();
+            await updatePassword();
+        });
 
         async function addDetail() {
 
