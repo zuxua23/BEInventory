@@ -58,7 +58,7 @@
                     <input type="password" id="passwordDb" placeholder="Password">
 
                     <div style="margin-top:15px;">
-                        <button onclick="saveConnection()">Save</button>
+                        <button id="saveConnectionBtn">Save</button>
                         <button onclick="closeModal()">Cancel</button>
                     </div>
                 </div>
@@ -72,11 +72,11 @@
     <script src="~/helper/api.js"></script>
     <script src="~/helper/alert.js"></script>
 
-    @if (TempData["LoginError"] != null)
+    @if (ViewBag.LoginError != null)
     {
         <script>
             $(document).ready(function () {
-                Alert.error("@TempData["LoginError"]");
+                Alert.error("@ViewBag.LoginError");
             });
         </script>
     }
@@ -114,22 +114,17 @@
                 saveConnection
             );
 
-            $(document).on(
-                "keypress",
-                handleEnterKey
-            );
 
             $(".form-control")
                 .on("focus", handleInputFocus)
                 .on("blur", handleInputBlur);
 
-            $("#loginBtn").on(
-                    "click",
-                    validateLogin
-            );
+        $("#loginForm").on("submit", validateLogin);
         }
 
-        function validateLogin() {
+        function validateLogin(e) {
+
+            e.preventDefault();
 
             const username =
                 $("#username").val().trim();
@@ -149,7 +144,7 @@
                 return;
             }
 
-            $("#loginForm").submit();
+            document.getElementById("loginForm").submit();
         }
 
         function initParticles() {
@@ -232,9 +227,11 @@
                 .css("transform", "scale(1)");
         }
 
-        function openModal() {
+        async function openModal() {
 
             $("#configModal").fadeIn(200);
+
+            await loadCurrentConnection();
         }
 
         function closeModal() {
@@ -311,6 +308,30 @@
 
                 Alert.error(
                     "Failed to update connection"
+                );
+            }
+        }
+
+        async function loadCurrentConnection() {
+
+            try {
+                const data = await Api.get(
+                    "/connection-setting"
+                );
+
+                if (!data) {
+                    return;
+                }
+
+                $("#server").val(data.server || "");
+                $("#database").val(data.database || "");
+                $("#userId").val(data.userId || "");
+                $("#passwordDb").val(data.password || "");
+            }
+            catch (err) {
+                Alert.error(
+                    err.message ||
+                    "Failed to load database configuration"
                 );
             }
         }

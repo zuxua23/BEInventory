@@ -5,7 +5,6 @@ public enum TagStatus
     PRINTED,
     STANDBY,
     IN_STOCK,
-    ALLOCATED,
     RESERVED,
     OUT
 }

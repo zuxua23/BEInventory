@@ -127,7 +127,10 @@ public class StockTakingService : IStockTakingService
     public async Task<List<object>> GetSystemDataAsync(string sttId)
     {
         var data = await _db.StockTakingDetails
-            .Where(x => x.SttId == sttId && x.Action == TakingAction.SYSTEM)
+            .Where(x =>
+                x.SttId == sttId &&
+                x.Action == TakingAction.SYSTEM
+            )
             .Join(_db.Tags,
                 std => std.TagId,
                 tag => tag.Id,
@@ -135,19 +138,38 @@ public class StockTakingService : IStockTakingService
                 {
                     std.ItemId,
                     tag.LocationId
-                })
+                }
+            )
+            .Join(_db.Items,
+                x => x.ItemId,
+                item => item.Id,
+                (x, item) => new
+                {
+                    x.ItemId,
+                    ItemName = item.Name,
+                    x.LocationId
+                }
+            )
             .Join(_db.Locations,
                 x => x.LocationId,
                 loc => loc.Id,
                 (x, loc) => new
                 {
                     x.ItemId,
+                    x.ItemName,
                     LocationName = loc.Name
-                })
-            .GroupBy(x => new { x.ItemId, x.LocationName })
+                }
+            )
+            .GroupBy(x => new
+            {
+                x.ItemId,
+                x.ItemName,
+                x.LocationName
+            })
             .Select(g => new
             {
                 ItemId = g.Key.ItemId,
+                ItemName = g.Key.ItemName,
                 Location = g.Key.LocationName,
                 Qty = g.Count()
             })
@@ -642,70 +664,102 @@ public class StockTakingService : IStockTakingService
     public async Task<object> GetCompareAsync(string sttId)
     {
         var system = await _db.StockTakingDetails
-             .Where(x =>
-                 x.SttId == sttId &&
-                 x.Action == TakingAction.SYSTEM)
-             .Join(_db.Tags,
-                 std => std.TagId,
-                 tag => tag.Id,
-                 (std, tag) => new
-                 {
-                     std.ItemId,
-                     tag.LocationId
-                 })
-             .Join(_db.Locations,
-                 x => x.LocationId,
-                 loc => loc.Id,
-                 (x, loc) => new
-                 {
-                     x.ItemId,
-                     Location = loc.Name
-                 })
-             .GroupBy(x => new
-             {
-                 x.ItemId,
-                 x.Location
-             })
-             .Select(g => new
-             {
-                 ItemId = g.Key.ItemId,
-                 Location = g.Key.Location,
-                 QtySystem = g.Count()
-             })
-             .ToListAsync();
-
-        var scan = await _db.StockTakingDetails
-                .Where(x =>
-                    x.SttId == sttId &&
-                    x.Action == TakingAction.FOUND)
-                .Join(_db.Tags,
-                    std => std.TagId,
-                    tag => tag.Id,
-                    (std, tag) => new
-                    {
-                        std.ItemId,
-                        tag.LocationId
-                    })
-                .Join(_db.Locations,
-                    x => x.LocationId,
-                    loc => loc.Id,
-                    (x, loc) => new
-                    {
-                        x.ItemId,
-                        Location = loc.Name
-                    })
-                .GroupBy(x => new
+            .Where(x =>
+                x.SttId == sttId &&
+                x.Action == TakingAction.SYSTEM
+            )
+            .Join(_db.Tags,
+                std => std.TagId,
+                tag => tag.Id,
+                (std, tag) => new
+                {
+                    std.ItemId,
+                    tag.LocationId
+                }
+            )
+            .Join(_db.Items,
+                x => x.ItemId,
+                item => item.Id,
+                (x, item) => new
                 {
                     x.ItemId,
-                    x.Location
-                })
-                .Select(g => new
+                    ItemName = item.Name,
+                    x.LocationId
+                }
+            )
+            .Join(_db.Locations,
+                x => x.LocationId,
+                loc => loc.Id,
+                (x, loc) => new
                 {
-                    ItemId = g.Key.ItemId,
-                    Location = g.Key.Location,
-                    QtyScan = g.Count()
-                })
-                .ToListAsync();
+                    x.ItemId,
+                    x.ItemName,
+                    Location = loc.Name
+                }
+            )
+            .GroupBy(x => new
+            {
+                x.ItemId,
+                x.ItemName,
+                x.Location
+            })
+            .Select(g => new
+            {
+                ItemId = g.Key.ItemId,
+                ItemName = g.Key.ItemName,
+                Location = g.Key.Location,
+                QtySystem = g.Count()
+            })
+            .ToListAsync();
+
+        var scan = await _db.StockTakingDetails
+            .Where(x =>
+                x.SttId == sttId &&
+                x.Action == TakingAction.FOUND
+            )
+            .Join(_db.Tags,
+                std => std.TagId,
+                tag => tag.Id,
+                (std, tag) => new
+                {
+                    std.ItemId,
+                    tag.LocationId
+                }
+            )
+            .Join(_db.Items,
+                x => x.ItemId,
+                item => item.Id,
+                (x, item) => new
+                {
+                    x.ItemId,
+                    ItemName = item.Name,
+                    x.LocationId
+                }
+            )
+            .Join(_db.Locations,
+                x => x.LocationId,
+                loc => loc.Id,
+                (x, loc) => new
+                {
+                    x.ItemId,
+                    x.ItemName,
+                    Location = loc.Name
+                }
+            )
+            .GroupBy(x => new
+            {
+                x.ItemId,
+                x.ItemName,
+                x.Location
+            })
+            .Select(g => new
+            {
+                ItemId = g.Key.ItemId,
+                ItemName = g.Key.ItemName,
+                Location = g.Key.Location,
+                QtyScan = g.Count()
+            })
+            .ToListAsync();
 
         return system.Select(s =>
         {
@@ -715,11 +769,14 @@ public class StockTakingService : IStockTakingService
             );
 
             var qtyScan = scanned?.QtyScan ?? 0;
-            var difference = qtyScan - s.QtySystem;
+
+            var difference =
+                qtyScan - s.QtySystem;
 
             return new
             {
                 s.ItemId,
+                s.ItemName,
                 s.Location,
                 s.QtySystem,
                 QtyScan = qtyScan,
@@ -728,7 +785,7 @@ public class StockTakingService : IStockTakingService
                     difference == 0
                         ? "MATCH"
                         : "MISSING"
-                            };
+            };
         });
     }
 
@@ -754,15 +811,6 @@ public class StockTakingService : IStockTakingService
             await ApplyAdjustments(details, dto.SttId, user);
 
             st.Status = TakingStatus.COMPLETED;
-
-            _db.Transactions.Add(new Transaction
-            {
-                TrsId = Guid.NewGuid().ToString(),
-                TrsType = TransactionType.STOCK_TAKING_FINALIZE,
-                ReferenceId = dto.SttId,
-                CreatedBy = user,
-                CreatedAt = DateTime.UtcNow
-            });
 
             await _db.SaveChangesAsync();
             await trx.CommitAsync();

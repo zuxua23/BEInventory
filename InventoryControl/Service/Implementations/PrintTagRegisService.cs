@@ -85,12 +85,7 @@ public class PrintTagRegisService : IPrintTagRegisService
                                     .ToString(
                                         "dd/MM/yyyy"
                                     ),
-                            itemName:
-                                item.Name,
-                            itemId:
-                                item.ItmId,
-                            itemDesc:
-                                item.Description
+                            tagid: tag.TagId
                         )
                     );
                 }
@@ -367,44 +362,36 @@ public class PrintTagRegisService : IPrintTagRegisService
 
 
     private const string SBPL_TEMPLATE = @"
-    A
-    A3V+00000H+0000CS6#F5A1V00384H0913
-    ZAPSWKpercobaan1 
-    IP0e:h,epc:{epcTag},fsw:1;
-    %0H0425V00303P02
-    RH0,SATO0.ttf,0,034,034,SATO LABEL SOLUTIONS
-    %0H0656V001162D30,L,07,1,0
-    DN0009,{qrTag}
-    %0H0083V00303P02
-    RH0,SATO0.ttf,0,034,030,{printDate}    
-    %0H0684V00053P02
-    RH0,SATO0.ttf,0,040,042,1 UNIT
-    %0H0083V00275P02
-    RH0,SATO0.ttf,0,022,025,Made in Indonesia
-    %0H0083V00053P02
-    RH0,SATO0.ttf,0,040,042,{itemName}
-    %0H0083V00107P02
-    RH0,SATO0.ttf,0,041,034,{itemId}
-    %0H0083V00150P02
-    RH0,SATO0.ttf,0,040,030,{itemDesc}
-    Q1Z";
+A
+A3V+00000H+0000CS6#F5A1V00384H0913
+ZAPSWKpercobaan1 
+IP0e:h,epc:{epcTag},fsw:1;
+%0H0083V00053P02
+RH0,SATO0.ttf,0,038,038,SATO LABEL SOLUTIONS
+%0H0608V000532D30,L,10,1,0
+DN0009,{qrTag}
+%0H0083V00308P02
+RH0,SATO0.ttf,0,034,030,{printDate}    
+%0H0684V00295P02
+RH0,SATO0.ttf,0,040,042,1 UNIT
+%0H0083V00275P02
+RH0,SATO0.ttf,0,028,030,Made in Indonesia
+%0H0083V00107P02
+RH0,SATO0.ttf,0,034,030,{TagId}
+Q1Z";
 
     private string BuildSBPL(
         string epcTag,
         string qrTag,
         string printDate,
-        string itemName,
-        string itemId,
-        string itemDesc
+        string tagid
     )
     {
         return SBPL_TEMPLATE
             .Replace("{epcTag}", epcTag)
             .Replace("{qrTag}", qrTag)
             .Replace("{printDate}", printDate)
-            .Replace("{itemName}", itemName)
-            .Replace("{itemId}", itemId)
-            .Replace("{itemDesc}", itemDesc);
+            .Replace("{TagId}", tagid);
     }
 
 
@@ -543,6 +530,7 @@ public class PrintTagRegisService : IPrintTagRegisService
             throw;
         }
     }
+
     public async Task<TagStatusCountDto> GetTagStatusCountAsync()
     {
         try
@@ -559,8 +547,7 @@ public class PrintTagRegisService : IPrintTagRegisService
                         t.Status == TagStatus.IN_STOCK),
 
                     Reserved = g.Count(t =>
-                        t.Status == TagStatus.RESERVED ||
-                        t.Status == TagStatus.ALLOCATED),
+                        t.Status == TagStatus.RESERVED),
 
                     Out = g.Count(t =>
                         t.Status == TagStatus.OUT),

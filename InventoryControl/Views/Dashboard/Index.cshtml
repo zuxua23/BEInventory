@@ -33,21 +33,21 @@
                     <div class="dash-kpi-grid">
                         <div class="dash-kpi-card dash-kpi-teal">
                             <div>
-                                <div class="dash-kpi-label">Total Tags</div>
-                                <div class="dash-kpi-num" id="totalTags">—</div>
+                                <div class="dash-kpi-label">Total IN STOCK</div>
+                                <div class="dash-kpi-num" id="totalIn">—</div>
                             </div>
                             <div class="dash-kpi-icon">
-                                <i class="fas fa-tags"></i>
+                                <i class="fas fa-boxes"></i>
                             </div>
                         </div>
 
                         <div class="dash-kpi-card dash-kpi-blue">
                             <div>
-                                <div class="dash-kpi-label">Total Items</div>
-                                <div class="dash-kpi-num" id="totalItems">—</div>
+                                <div class="dash-kpi-label">Total PREPARATION</div>
+                                <div class="dash-kpi-num" id="totalPrep">—</div>
                             </div>
                             <div class="dash-kpi-icon">
-                                <i class="fas fa-box"></i>
+                                <i class="fas fa-clipboard-check"></i>
                             </div>
                         </div>
 
@@ -291,14 +291,11 @@
             try {
 
                 const [
-                        items,
-                        tagStatus,
-                        readers,
-                        pickingStatus,
-                        activities
+                    tagStatus,
+                    readers,
+                    pickingStatus,
+                    activities
                 ] = await Promise.all([
-
-                        fetch("/api/item", { credentials: "include" }),
 
                         fetch("/api/tag/status-count", { credentials: "include" }),
 
@@ -309,8 +306,6 @@
                         fetch("/api/logs/recent-activity", { credentials: "include" })
                 ]);
 
-                const itemData = await items.json();
-
                 const tagStatusData = await tagStatus.json();
 
                 const rdrData = await readers.json();
@@ -319,14 +314,13 @@
 
                 const activityData = await activities.json();
 
-                $("#totalItems").text(itemData.length);
+                $("#totalIn").text(tagStatusData.inStock);
 
-                $("#totalTags").text(tagStatusData.total);
+                $("#totalPrep").text(pickingStatusData.preparation);
 
                 $("#totalReaders").text(rdrData.length);
 
                 $("#totalPicking").text(pickingStatusData.active);
-
                 const syncTime = new Date().toLocaleString();
 
                 $("#lastSync").text(syncTime);
@@ -334,20 +328,20 @@
                 $("#lastSyncStatus").text(syncTime);
 
 
-        let activityHtml = "";
+                let activityHtml = "";
 
-        if (activityData.length === 0) {
+            if (activityData.length === 0) {
 
-            activityHtml = `
-                <tr>
-                    <td colspan="3"
-                        class="dash-table-empty">
-                        No recent activity found.
-                    </td>
-                </tr>
-            `;
+                activityHtml = `
+                    <tr>
+                        <td colspan="3"
+                            class="dash-table-empty">
+                            No recent activity found.
+                        </td>
+                    </tr>
+                `;
 
-        } else {
+            } else {
 
             activityData.forEach(a => {
 

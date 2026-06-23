@@ -11,7 +11,7 @@ public class PickingListController : Controller
         if (user == null)
             return Redirect("/");
         ViewData["pages"] = "pickinglist";
-        ViewData["parent"] = "master";
+        ViewData["parent"] = "";
         return View();
     }
 
@@ -22,7 +22,7 @@ public class PickingListController : Controller
         if (user == null)
             return Redirect("/");
         ViewData["pages"] = "pickinglist";
-        ViewData["parent"] = "master";
+        ViewData["parent"] = "";
         ViewData["id"] = id;
         return View();
     }

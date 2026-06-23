@@ -3,7 +3,7 @@
 using InventoryControl.DTO;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-
+using Microsoft.Data.SqlClient;
 public class ConfigService
 {
     private readonly string _filePath;
@@ -11,6 +11,51 @@ public class ConfigService
     public ConfigService(IWebHostEnvironment env)
     {
         _filePath = Path.Combine(env.ContentRootPath, "appsettings.json");
+    }
+
+
+    public ConnectionSettingDto GetConnection()
+    {
+        try
+        {
+            DailyFileLogger.System(
+                "Retrieving database configuration."
+            );
+
+            var json = File.ReadAllText(_filePath);
+
+            dynamic obj = JsonConvert.DeserializeObject(json);
+
+            string connectionString =
+                obj["ConnectionStrings"]["DefaultConnection"];
+
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                throw new Exception(
+                    "DefaultConnection is empty."
+                );
+            }
+
+            var builder =
+                new SqlConnectionStringBuilder(connectionString);
+
+            return new ConnectionSettingDto
+            {
+                Server = builder.DataSource,
+                Database = builder.InitialCatalog,
+                UserId = builder.UserID,
+                Password = builder.Password
+            };
+        }
+        catch (Exception ex)
+        {
+            DailyFileLogger.Error(
+                "Failed to retrieve application configuration.",
+                ex
+            );
+
+            throw;
+        }
     }
 
     public void UpdateConnection(UpdateConnectionDto dto)
@@ -44,6 +89,7 @@ public class ConfigService
             throw;
         }
     }
+
     public string GetPrinterName()
     {
         var json = File.ReadAllText(_filePath);

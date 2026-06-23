@@ -330,7 +330,18 @@ public class ImpinjReaderService
                 if (!_tagCache.TryGetValue(key, out var scannedAt))
                     continue;
 
-                if ((DateTime.UtcNow - scannedAt).TotalSeconds <= _rfidOptions.CacheTTLSeconds)
+                var parts = key.Split(':');
+
+                var readerId = parts.Length > 0
+                    ? parts[0]
+                    : "";
+
+                var duplicateInterval =
+                    _duplicateScanIntervals.TryGetValue(readerId, out var interval)
+                        ? interval
+                        : 2;
+
+                if ((DateTime.UtcNow - scannedAt).TotalSeconds <= duplicateInterval)
                     continue;
 
                 if (_tagCache.TryRemove(key, out _))

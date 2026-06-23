@@ -242,74 +242,53 @@ public class PickingListService : IPickingListService
             };
             var doDetails = new List<DODetail>();
 
-            var doDetailTags = new List<DODetailTag>();
-
             foreach (var requestDetail in request.Details)
             {
                 var qtyRequired = requestDetail.QtyRequired ?? 0;
 
                 if (qtyRequired <= 0)
                 {
-                    throw new Exception(
-                        "Qty required must be greater than 0."
-                    );
+                    throw new Exception("Qty required must be greater than 0.");
                 }
 
-                var availableTags = await _db.Tags
-                    .Where(x =>
+                var itemName = await _db.Items
+                    .Where(x => x.Id == requestDetail.ItemId)
+                    .Select(x => x.Name)
+                    .FirstOrDefaultAsync();
+
+                if (itemName == null)
+                {
+                    throw new Exception("Item not found.");
+                }
+
+                var availableStock = await _db.Tags
+                    .CountAsync(x =>
                         x.ItemId == requestDetail.ItemId &&
                         x.Status == TagStatus.IN_STOCK &&
                         !x.IsDelete
-                    )
-                    .OrderBy(x => x.TagId)
-                    .Take(qtyRequired)
-                    .ToListAsync();
+                    );
 
-                if (availableTags.Count < qtyRequired)
+                if (availableStock < qtyRequired)
                 {
-                    var itemName = await _db.Items
-                        .Where(x => x.Id == requestDetail.ItemId)
-                        .Select(x => x.Name)
-                        .FirstOrDefaultAsync();
-
                     throw new Exception(
-                        $"Item '{itemName}' only has {availableTags.Count} available tag(s). Requested: {qtyRequired}."
+                        $"Item '{itemName}' only has {availableStock} available tag(s). Requested: {qtyRequired}."
                     );
                 }
-                var doDetail = new DODetail
+
+                doDetails.Add(new DODetail
                 {
                     DoDetailId = Guid.NewGuid().ToString(),
                     DoId = doEntity.DoId,
                     ItemId = requestDetail.ItemId,
                     QtyRequired = qtyRequired
-                };
-
-                foreach (var tag in availableTags)
-                {
-                    tag.Status = TagStatus.ALLOCATED;
-                    tag.UpdatedBy = createdBy;
-                    tag.UpdatedAt = DateTime.UtcNow;
-
-                    doDetailTags.Add(new DODetailTag
-                    {
-                        Id = Guid.NewGuid().ToString(),
-                        DoDetailId = doDetail.DoDetailId,
-                        TagId = tag.Id,
-                        CreatedAt = DateTime.UtcNow
-                    });
-                }
-
-                doDetails.Add(doDetail);
+                });
             }
 
-            _db.DOs.Add(doEntity);
 
+            _db.DOs.Add(doEntity);
             _db.DODetails.AddRange(doDetails);
 
-            _db.DODetailTags.AddRange(doDetailTags);
-
             await _db.SaveChangesAsync();
-
             await transaction.CommitAsync();
 
             DailyFileLogger.Info(
@@ -380,36 +359,27 @@ public class PickingListService : IPickingListService
                     "Delivery order can only be updated in DRAFT status."
                 );
             }
-            // RELEASE OLD TAGS
-            var oldRelations = await _db.DODetailTags
-                .Include(x => x.Tag)
-                .Include(x => x.DODetail)
-                .Where(x => x.DODetail.DoId == id)
-                .ToListAsync();
+            var doNumberExists = await _db.DOs
+              .AnyAsync(x =>
+                  x.DoNumber == dto.DoNumber &&
+                  x.DoId != id &&
+                  !x.IsDelete
+              );
 
-            foreach (var relation in oldRelations)
+            if (doNumberExists)
             {
-                relation.Tag.Status = TagStatus.IN_STOCK;
-                relation.Tag.UpdatedBy = updatedBy;
-                relation.Tag.UpdatedAt = DateTime.UtcNow;
+                throw new Exception("Delivery order number already exists.");
             }
-            var oldDoNumber = doEntity.DoNumber;
 
-            _db.DODetailTags.RemoveRange(oldRelations);
+            var oldDoNumber = doEntity.DoNumber;
 
             _db.DODetails.RemoveRange(doEntity.Details);
 
-            await _db.SaveChangesAsync();
-
-
-            // UPDATE
             doEntity.DoNumber = dto.DoNumber;
             doEntity.UpdatedBy = updatedBy;
             doEntity.UpdatedAt = DateTime.UtcNow;
 
             var newDetails = new List<DODetail>();
-
-            var newDetailTags = new List<DODetailTag>();
 
             foreach (var requestDetail in dto.Details)
             {
@@ -417,66 +387,45 @@ public class PickingListService : IPickingListService
 
                 if (qtyRequired <= 0)
                 {
-                    throw new Exception(
-                        "Qty required must be greater than 0."
-                    );
+                    throw new Exception("Qty required must be greater than 0.");
                 }
 
-                var availableTags = await _db.Tags
-                    .Where(x =>
+                var itemName = await _db.Items
+                    .Where(x => x.Id == requestDetail.ItemId)
+                    .Select(x => x.Name)
+                    .FirstOrDefaultAsync();
+
+                if (itemName == null)
+                {
+                    throw new Exception("Item not found.");
+                }
+
+                var availableStock = await _db.Tags
+                    .CountAsync(x =>
                         x.ItemId == requestDetail.ItemId &&
                         x.Status == TagStatus.IN_STOCK &&
                         !x.IsDelete
-                    )
-                    .OrderBy(x => x.TagId)
-                    .Take(qtyRequired)
-                    .ToListAsync();
+                    );
 
-                if (availableTags.Count < qtyRequired)
+                if (availableStock < qtyRequired)
                 {
-                    var itemName = await _db.Items
-                        .Where(x => x.Id == requestDetail.ItemId)
-                        .Select(x => x.Name)
-                        .FirstOrDefaultAsync();
-
                     throw new Exception(
-                        $"Item '{itemName}' only has {availableTags.Count} available tag(s). Requested: {qtyRequired}."
+                        $"Item '{itemName}' only has {availableStock} available tag(s). Requested: {qtyRequired}."
                     );
                 }
 
-
-                var doDetail = new DODetail
+                newDetails.Add(new DODetail
                 {
                     DoDetailId = Guid.NewGuid().ToString(),
                     DoId = doEntity.DoId,
                     ItemId = requestDetail.ItemId,
                     QtyRequired = qtyRequired
-                };
-
-                foreach (var tag in availableTags)
-                {
-                    tag.Status = TagStatus.ALLOCATED;
-                    tag.UpdatedBy = updatedBy;
-                    tag.UpdatedAt = DateTime.UtcNow;
-
-                    newDetailTags.Add(new DODetailTag
-                    {
-                        Id = Guid.NewGuid().ToString(),
-                        DoDetailId = doDetail.DoDetailId,
-                        TagId = tag.Id,
-                        CreatedAt = DateTime.UtcNow
-                    });
-                }
-
-                newDetails.Add(doDetail);
+                });
             }
 
             _db.DODetails.AddRange(newDetails);
 
-            _db.DODetailTags.AddRange(newDetailTags);
-
             await _db.SaveChangesAsync();
-
             await transaction.CommitAsync();
 
             DailyFileLogger.Info(
@@ -545,30 +494,10 @@ public class PickingListService : IPickingListService
 
             var now = DateTime.UtcNow;
 
-            // RELEASE TAGS
-            var relations = await _db.DODetailTags
-                .Include(x => x.Tag)
-                .Include(x => x.DODetail)
-                .Where(x => x.DODetail.DoId == id)
-                .ToListAsync();
-
             var details = await _db.DODetails
                 .Where(x => x.DoId == id)
                 .ToListAsync();
 
-
-            foreach (var relation in relations)
-            {
-                if (relation.Tag != null &&
-                    relation.Tag.Status == TagStatus.RESERVED)
-                {
-                    relation.Tag.Status = TagStatus.IN_STOCK;
-                    relation.Tag.UpdatedBy = deletedBy;
-                    relation.Tag.UpdatedAt = now;
-                }
-            }
-
-            _db.DODetailTags.RemoveRange(relations);
             _db.DODetails.RemoveRange(details);
 
             doData.IsDelete = true;
@@ -609,25 +538,43 @@ public class PickingListService : IPickingListService
 
     public async Task<int> GetAvailableStockForEditAsync(string itemId, string? doId)
     {
-        var stockFree = await _db.Tags
-            .CountAsync(x =>
-                x.ItemId == itemId &&
-                x.Status == TagStatus.IN_STOCK &&
-                !x.IsDelete
+        try
+        {
+            DailyFileLogger.Info(
+                $"Retrieving available stock for item ID '{itemId}'."
             );
 
-        if (string.IsNullOrEmpty(doId))
-            return stockFree;
+            var stockIn = await _db.Tags
+                .CountAsync(x =>
+                    x.ItemId == itemId &&
+                    x.Status == TagStatus.IN_STOCK &&
+                    !x.IsDelete
+                );
 
-        var stockInCurrentDO = await _db.DODetailTags
-            .Include(x => x.DODetail)
-            .Include(x => x.Tag)
-            .CountAsync(x =>
-                x.DODetail.DoId == doId &&
-                x.Tag.ItemId == itemId &&
-                !x.Tag.IsDelete
+            var draftQty = await (
+                from detail in _db.DODetails
+                join doData in _db.DOs
+                    on detail.DoId equals doData.DoId
+                where
+                    detail.ItemId == itemId &&
+                    !doData.IsDelete &&
+                    doData.Status == DoStatus.DRAFT &&
+                    (doId == null || doData.DoId != doId)
+                select detail.QtyRequired ?? 0
+            ).SumAsync();
+
+            var availableStock = stockIn - draftQty;
+
+            return availableStock < 0 ? 0 : availableStock;
+        }
+        catch (Exception ex)
+        {
+            DailyFileLogger.Error(
+                $"An error occurred while retrieving available stock for item ID '{itemId}'.",
+                ex
             );
 
-        return stockFree + stockInCurrentDO;
+            throw;
+        }
     }
 }

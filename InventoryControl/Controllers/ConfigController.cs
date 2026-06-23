@@ -15,6 +15,24 @@ public class ConfigController : Controller
         _configService = configService;
     }
 
+    [HttpGet("/connection-setting")]
+    public IActionResult GetConnectionSetting()
+    {
+        try
+        {
+            var data = _configService.GetConnection();
+
+            return Ok(data);
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new
+            {
+                message = ex.Message
+            });
+        }
+    }
+
     [HttpPost("update-connection")]
     public IActionResult UpdateConnection([FromBody] UpdateConnectionDto dto)
     {

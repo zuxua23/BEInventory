@@ -97,24 +97,12 @@
                                 </li>
                             }
 
-                            <!-- PICKING -->
-                            @if (PermissionHelper.HasPermission(Context, "PICKINGLIST_GET"))
-                            {
-                                <li class="nav-item">
-                                    <a asp-route="PickingList"
-                                       class="nav-link @(ViewData["pages"]?.ToString() == "pickinglist" ? "active" : "")">
-                                        <i class="nav-icon fas fa-clipboard-list"></i>
-                                        <p>Picking</p>
-                                    </a>
-                                </li>
-                            }
 
 
                         </ul>
 
                     </li>
                 }
-
 
                 <!-- PRINTING -->
                 @if (PermissionHelper.HasPermission(Context, "TAG_PRINT"))
@@ -127,6 +115,19 @@
                         </a>
                     </li>
                 }
+
+                <!-- PICKING -->
+                @if (PermissionHelper.HasPermission(Context, "PICKINGLIST_GET"))
+                {
+                    <li class="nav-item">
+                        <a asp-route="PickingList"
+                            class="nav-link @(ViewData["pages"]?.ToString() == "pickinglist" ? "active" : "")">
+                            <i class="nav-icon fas fa-clipboard-list"></i>
+                            <p>Picking</p>
+                        </a>
+                    </li>
+                }
+
 
                 <!-- STOCK OUT -->
                 @if (PermissionHelper.HasPermission(Context, "STOCK_OUT"))

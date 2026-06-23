@@ -80,7 +80,7 @@
                                     </h6>
                                 </div>
 
-                                <div class="card-body text-center">
+                                <div class="card-body text-center d-flex flex-column justify-content-center">
 
                                     <div id="processStatus"
                                          class="badge badge-secondary p-2 mb-3"
@@ -95,11 +95,19 @@
                                         </div>
                                     </div>
 
-                                    <small id="progressText" class="text-muted">
+                                    <small id="progressText" class="text-muted mb-3">
                                         0 / 0 scanned
                                     </small>
 
+                                    <button id="clearScanBtn"
+                                            class="btn btn-gradient-secondary btn-block mt-3"
+                                            onclick="clearStockOutScan()"
+                                            disabled>
+                                        <i class="fas fa-trash-alt mr-2"></i>Clear Scan
+                                    </button>
+
                                 </div>
+
                             </div>
                         </div>
 
@@ -232,19 +240,6 @@
 
                 <div class="modal-body">
 
-                    <ul class="nav nav-tabs mb-3">
-                        <li class="nav-item">
-                            <a class="nav-link active" data-toggle="tab" href="#generalSetting">
-                                General
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" data-toggle="tab" href="#advancedSetting">
-                                Advanced
-                            </a>
-                        </li>
-                    </ul>
-
                     <div class="tab-content">
 
                         <div class="tab-pane fade show active" id="generalSetting">
@@ -306,47 +301,6 @@
                             </div>
                         </div>
 
-                        <div class="tab-pane fade" id="advancedSetting">
-                            <div class="alert alert-warning">
-                                <strong>Warning!</strong>
-                                Advanced setting is applied globally for all RFID readers.
-                                Changing this setting will affect all reader connections in this application.
-                            </div>
-
-                            <div class="form-row">
-                                <div class="form-group col-md-4">
-                                    <label>Connection Retry</label>
-                                    <input id="advConnectionRetry" type="number" class="form-control" min="1">
-                                </div>
-
-                                <div class="form-group col-md-4">
-                                    <label>Retry Delay</label>
-                                    <div class="input-group">
-                                        <input id="advRetryDelayMs" type="number" class="form-control" min="1">
-
-                                        <div class="input-group-append">
-                                            <span class="input-group-text">ms</span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="form-group col-md-4">
-                                    <label>Cache TTL</label>
-                                    <div class="input-group">
-                                        <input id="advCacheTtlSeconds" type="number" class="form-control" min="1">
-
-                                        <div class="input-group-append">
-                                            <span class="input-group-text">sec</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <small class="text-muted">
-                                To change advanced settings, update appsettings.json.
-                            </small>
-                        </div>
-
                     </div>
                 </div>
 
@@ -381,36 +335,55 @@
         let lastInvalidTime = null;
         const INVALID_ALERT_COOLDOWN = 10000;
         let isCompletedShown = false;
+        let invalidAudioCtx = null;
 
-        function playInvalidBeep() {
+        async function initInvalidAudio() {
             try {
                 const AudioContext =
                     window.AudioContext ||
                     window.webkitAudioContext;
 
-                const ctx = new AudioContext();
+                if (!invalidAudioCtx) {
+                    invalidAudioCtx = new AudioContext();
+                }
 
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
+                if (invalidAudioCtx.state === "suspended") {
+                    await invalidAudioCtx.resume();
+                }
+
+            } catch (err) {
+                console.error("Failed to initialize audio", err);
+            }
+        }
+
+        async function playInvalidBeep() {
+            try {
+                await initInvalidAudio();
+
+                if (!invalidAudioCtx) return;
+
+                const osc = invalidAudioCtx.createOscillator();
+                const gain = invalidAudioCtx.createGain();
 
                 osc.type = "square";
-                osc.frequency.value = 250;
-                gain.gain.value = 0.2;
+                osc.frequency.value = 600;
+                gain.gain.value = 0.5;
 
                 osc.connect(gain);
-                gain.connect(ctx.destination);
+                gain.connect(invalidAudioCtx.destination);
 
                 osc.start();
 
                 setTimeout(() => {
                     osc.stop();
-                    ctx.close();
-                }, 350);
+                    osc.disconnect();
+                    gain.disconnect();
+                }, 500);
 
             } catch (err) {
                 console.error("Failed to play invalid beep", err);
             }
-        }
+        }   
 
         $(document).ready(function () {
             loadDODropdown();
@@ -500,7 +473,6 @@
             }
 
             await loadReaderSetting(readerId);
-            await loadRfidAdvancedSetting();
 
             $("#readerSettingModal").modal("show");
         }
@@ -594,22 +566,6 @@
                 return Alert.error("Select reader first");
             }
 
-            const advancedDto = {
-                connectionRetry: parseInt($("#advConnectionRetry").val()),
-                retryDelayMs: parseInt($("#advRetryDelayMs").val()),
-                cacheTTLSeconds: parseInt($("#advCacheTtlSeconds").val())
-            };
-
-            if (
-                isNaN(advancedDto.connectionRetry) ||
-                isNaN(advancedDto.retryDelayMs) ||
-                isNaN(advancedDto.cacheTTLSeconds)
-            ) {
-                return Alert.error(
-                    "Connection Retry, Retry Delay, and Cache TTL are required."
-                );
-            }
-
             const antennas = [];
 
             $("#readerSettingBody tr").each(function () {
@@ -639,42 +595,16 @@
                 );
             }
 
-            const advRes = await Api.post(
-                "/advanced-setting",
-                advancedDto
-            );
-
-            if (!advRes || !advRes.ok) {
-                return Alert.error(
-                    advRes?.errorData?.message || "Failed to save advanced setting"
-                );
-            }
-
             $("#readerSettingModal").modal("hide");
 
             await Alert.success("Reader setting saved successfully");
         }
 
 
-        async function loadRfidAdvancedSetting() {
-            const data = await Api.get("/advanced-setting");
-
-            if (!data) {
-                return Alert.error("Failed to load advanced setting");
-            }
-
-            $("#advConnectionRetry").val(data.connectionRetry ?? data.ConnectionRetry);
-            $("#advRetryDelayMs").val(data.retryDelayMs ?? data.RetryDelayMs);
-            $("#advCacheTtlSeconds").val(
-                data.cacheTTLSeconds ??
-                data.cacheTtlSeconds ??
-                data.CacheTTLSeconds
-            );
-        }
-
 
         async function startScanning() {
             if (isScanning) return;
+
             const doId = $("#doIdSelect").val();
             const readerSelect = document.getElementById("rdrIdSelect");
 
@@ -684,6 +614,7 @@
             if (!doId || !readerId) return Alert.error("Select DO & Reader first");
             if (!ip) return Alert.error("Reader IP not found");
 
+                 await initInvalidAudio();
             currentDo = doId;
 
             const res = await Api.post("/stockout/start", {
@@ -703,6 +634,7 @@
             lastInvalidTag = null;
             lastInvalidTime = null;
 
+                $("#clearScanBtn").prop("disabled", true);
             $("#startScanBtn").prop("disabled", true);
             $("#doIdSelect").prop("disabled", true).trigger("change.select2");
             $("#rdrIdSelect").prop("disabled", true).trigger("change.select2");
@@ -745,7 +677,7 @@
             clearInterval(pollingInterval);
             pollingInterval = null;
             isScanning = false;
-
+                $("#clearScanBtn").prop("disabled", false);
             $("#startScanBtn").prop("disabled", false);
             $("#doIdSelect").prop("disabled", false).trigger("change.select2");
             $("#rdrIdSelect").prop("disabled", false).trigger("change.select2");
@@ -754,9 +686,6 @@
             lastInvalidTime = null;
 
              if (showAlert) {
-                $("#scanProgress").css("width", "0%");
-                $("#progressText").text("0 / 0 scanned");
-
                 $("#processStatus")
                     .text("Ready")
                     .removeClass()
@@ -773,7 +702,7 @@
             try {
 
                 const invalid = await Api.get('/stockout/invalid-scan');
-
+                    console.log("INVALID RESPONSE:", invalid);
                 if (invalid?.tagId) {
                     const now = Date.now();
 
@@ -874,8 +803,9 @@
                 "All scanned tags will be updated to OUT and this DO will be completed."
             );
 
-            if (!result) return;
-
+            if (!result || result.isConfirmed !== true) {
+                return;
+            }
             const res = await Api.post(`/stockout/confirm?doId=${currentDo}`);
 
             if (!res || !res.ok) {
@@ -894,7 +824,7 @@
                 .addClass("badge badge-success p-2 mb-3");
 
             await Alert.success("Stock out confirmed successfully.");
-
+                $("#clearScanBtn").prop("disabled", true);
             $("#doIdSelect").prop("disabled", false).trigger("change.select2");
             $("#rdrIdSelect").prop("disabled", false).trigger("change.select2");
             $("#startScanBtn").prop("disabled", false);
@@ -992,6 +922,55 @@
             });
         }
 
+        async function clearStockOutScan() {
+            if (isScanning) {
+                return Alert.error("Stop reading first before clearing scanned tags.");
+            }
+
+            if (!currentDo) {
+                return Alert.error("Select DO first.");
+            }
+
+            const result = await Alert.confirm(
+                "Clear Scanned Tags?",
+                "All temporary scanned tags will be removed. You can start scanning again from the beginning."
+            );
+
+            if (!result || result.isConfirmed !== true) {
+                return;
+            }
+            const res = await Api.post(`/stockout/clear?doId=${currentDo}`);
+
+            if (!res || !res.ok) {
+                return Alert.error(
+                    res?.errorData?.message || "Failed to clear scanned tags."
+                );
+            }
+
+            renderedTags.clear();
+
+            $("#tagList").html(`
+                <div class="text-center text-muted py-5">
+                    <i class="fas fa-qrcode fa-3x mb-3 opacity-50"></i>
+                    <p>Start scanning to see tags</p>
+                </div>
+            `);
+
+            $("#scanProgress").css("width", "0%");
+            $("#progressText").text("0 / 0 scanned");
+
+            $("#processStatus")
+                .text("Ready to Start")
+                .removeClass()
+                .addClass("badge badge-secondary p-2 mb-3");
+
+            $("#confirmBtn").prop("disabled", true);
+
+            await loadItems(currentDo);
+
+            await Alert.success("Scanned tags cleared successfully.");
+        }
+
         $("#doIdSelect").on("change", function () {
             if (isScanning) return;
 
@@ -1000,8 +979,8 @@
 
             currentDo = doId;
             renderedTags.clear();
-
-            loadItems(doId);
+        $("#clearScanBtn").prop("disabled", false);
+        loadItems(doId);
         });
 
         $('#readerSettingModal').on('hidden.bs.modal', function () {
@@ -1014,11 +993,6 @@
 
             $("#readerSettingBody").empty();
 
-            $("#advConnectionRetry").val("");
-            $("#advRetryDelayMs").val("");
-            $("#advCacheTtlSeconds").val("");
-
-            $('.nav-tabs a[href="#generalSetting"]').tab('show');
         });
 
     </script>

@@ -23,6 +23,36 @@ public class StockOutService : IStockOutService
     private static readonly ConcurrentDictionary<string, DateTime> _logThrottleCache = new();
     private const int LOG_THROTTLE_SECONDS = 10;
 
+    private static readonly ConcurrentDictionary<string, DateTime> _invalidAlertThrottleCache = new();
+
+    private const int INVALID_ALERT_THROTTLE_SECONDS = 10;
+
+    private static bool ShouldShowInvalidAlert(string key)
+    {
+        var now = DateTime.UtcNow;
+
+        if (
+            _invalidAlertThrottleCache.TryGetValue(key, out var lastTime) &&
+            (now - lastTime).TotalSeconds < INVALID_ALERT_THROTTLE_SECONDS
+        )
+        {
+            return false;
+        }
+
+        _invalidAlertThrottleCache[key] = now;
+        return true;
+    }
+
+    private static void SetInvalidTagWithThrottle(string doId, string tagId)
+    {
+        var key = $"{doId}:{tagId}";
+
+        if (ShouldShowInvalidAlert(key))
+        {
+            LastInvalidTag = tagId;
+        }
+    }
+
     private static bool ShouldWriteLog(string key)
     {
         var now = DateTime.UtcNow;
@@ -103,6 +133,8 @@ public class StockOutService : IStockOutService
 
             if (tag == null)
             {
+                SetInvalidTagWithThrottle(dto.DoId, normalizedEpc);
+
                 if (ShouldWriteLog($"NOT_FOUND:{dto.DoId}:{normalizedEpc}"))
                 {
                     DailyFileLogger.Warn(
@@ -116,10 +148,15 @@ public class StockOutService : IStockOutService
 
             if (tag.Status != TagStatus.RESERVED)
             {
-                DailyFileLogger.Warn(
-                    $"Tag '{tag.TagId}' is not in RESERVED status.",
-                    user
-                );
+                SetInvalidTagWithThrottle(dto.DoId, tag.TagId);
+
+                if (ShouldWriteLog($"INVALID_STATUS:{dto.DoId}:{tag.TagId}"))
+                {
+                    DailyFileLogger.Warn(
+                        $"Tag '{tag.TagId}' is not in RESERVED status.",
+                        user
+                    );
+                }
 
                 return;
             }
@@ -141,6 +178,7 @@ public class StockOutService : IStockOutService
 
             if (!isValid)
             {
+                SetInvalidTagWithThrottle(dto.DoId, tag.TagId);
                 if (ShouldWriteLog($"INVALID:{dto.DoId}:{tag.TagId}"))
                 {
                     DailyFileLogger.Warn(
@@ -148,7 +186,6 @@ public class StockOutService : IStockOutService
                         user
                     );
 
-                    LastInvalidTag = tag.TagId;
                 }
 
                 return;
@@ -454,6 +491,30 @@ public class StockOutService : IStockOutService
     {
         await ConfirmStockOutAsync(dto.DoId, user);
     }
+
+
+    public Task ClearStockOutScanAsync(string doId, string user)
+    {
+        try
+        {
+            StockOutScanSession.Clear(doId);
+
+            LastInvalidTag = null;
+
+            return Task.CompletedTask;
+        }
+        catch (Exception ex)
+        {
+            DailyFileLogger.Error(
+                $"An error occurred while clearing stock out scan data for DO '{doId}'.",
+                ex,
+                user
+            );
+
+            throw;
+        }
+    }
+
 
     public static class RfidSession
     {

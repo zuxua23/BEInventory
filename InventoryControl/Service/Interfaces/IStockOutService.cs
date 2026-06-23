@@ -10,4 +10,5 @@ public interface IStockOutService
     Task<ProgressDto> GetProgressAsync(string doId);
     Task<List<TagDto>> GetTagsAsync(string doId);
     Task ConfirmStockOutAsync(string doId, string user);
+    Task ClearStockOutScanAsync(string doId, string user);
 }

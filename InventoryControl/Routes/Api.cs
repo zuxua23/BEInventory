@@ -136,6 +136,12 @@ public static class Api
             .WithMetadata(new HttpMethodMetadata(new[] { "POST" }));
 
         app.MapControllerRoute(
+            name: "api-preparation-available-tags",
+            pattern: "/api/preparation/available-tags/{doId}",
+            defaults: new { controller = "StockPreparation", action = "GetAvailableTagsForDo" })
+            .WithMetadata(new HttpMethodMetadata(new[] { "GET" }));
+
+        app.MapControllerRoute(
             name: "api-search-item-list",
             pattern: "/api/search-item",
             defaults: new { controller = "SearchItem", action = "GetAll" })

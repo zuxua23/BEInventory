@@ -320,18 +320,35 @@ public class ItemService : IItemService
         try
         {
             DailyFileLogger.Info(
-                $"Retrieving item stock for ID '{itemId}'."
+                $"Retrieving available stock for item ID '{itemId}'."
             );
-            return await _db.Tags
-            .CountAsync(x =>
-                x.ItemId == itemId &&
-                x.Status == TagStatus.IN_STOCK
-            );
+
+            var stockIn = await _db.Tags
+                .CountAsync(x =>
+                    x.ItemId == itemId &&
+                    x.Status == TagStatus.IN_STOCK &&
+                    !x.IsDelete
+                );
+
+            var draftQty = await (
+                from detail in _db.DODetails
+                join doData in _db.DOs
+                    on detail.DoId equals doData.DoId
+                where
+                    detail.ItemId == itemId &&
+                    !doData.IsDelete &&
+                    doData.Status == DoStatus.DRAFT
+                select detail.QtyRequired ?? 0
+            ).SumAsync();
+
+            var availableStock = stockIn - draftQty;
+
+            return availableStock < 0 ? 0 : availableStock;
         }
         catch (Exception ex)
         {
             DailyFileLogger.Error(
-                $"An error occurred while retrieving item with ID '{itemId}'.",
+                $"An error occurred while retrieving available stock for item ID '{itemId}'.",
                 ex
             );
 

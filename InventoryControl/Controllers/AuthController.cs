@@ -27,6 +27,13 @@ public class AuthController : Controller
     }
     public async Task<IActionResult> Login(LoginDTO dto)
     {
+        if (
+            string.IsNullOrWhiteSpace(dto.Username) ||
+            string.IsNullOrWhiteSpace(dto.Password)
+        )
+        {
+            return View("Index", dto);
+        }
         try
         {
             var result = await _authService.ValidateUserAsync(dto);
@@ -41,8 +48,8 @@ public class AuthController : Controller
         }
         catch (Exception e)
         {
-            TempData["LoginError"] = "Invalid Username or password.";
-            return RedirectToAction("Index");
+            ViewBag.LoginError = "Invalid username or password.";
+            return View("Index", dto);
         }
     }
 

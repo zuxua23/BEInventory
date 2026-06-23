@@ -142,5 +142,15 @@ public class StockOutController : ControllerBase
         return Ok(result);
     }
 
+    [HttpPost("clear")]
+    public async Task<IActionResult> ClearStockOutScan( string doId)
+    {
+
+        var user = HttpContext.Session.GetString("UserId") ?? "system";
+
+         await _service.ClearStockOutScanAsync(doId, user);
+
+        return Ok();
+    }
 
 }
