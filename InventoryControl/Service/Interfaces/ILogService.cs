@@ -1,11 +1,8 @@
-﻿namespace InventoryControl.Service.Interfaces;
+﻿using InventoryControl.DTO;
 
-using InventoryControl.DTO;
+namespace InventoryControl.Service.Interfaces;
 
 public interface ILogService
 {
-    List<ActivityLogDto>
-        GetRecentActivities(
-            int take = 10
-        );
+    Task<List<ActivityLogDto>> GetRecentActivitiesAsync(int take = 10);
 }

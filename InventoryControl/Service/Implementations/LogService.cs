@@ -1,10 +1,18 @@
 ﻿namespace InventoryControl.Service.Implementations;
 
+using InventoryControl.Database;
 using InventoryControl.DTO;
 using InventoryControl.Service.Interfaces;
+using Microsoft.EntityFrameworkCore;
 
 public class LogService : ILogService
 {
+    private readonly AppDBContext _db;
+
+    public LogService(AppDBContext db)
+    {
+        _db = db;
+    }
     private readonly string _auditPath =
         Path.Combine(
             Directory.GetCurrentDirectory(),
@@ -12,8 +20,8 @@ public class LogService : ILogService
             "Audit"
         );
 
-    public List<ActivityLogDto>
-        GetRecentActivities(int take = 10)
+    public async Task<List<ActivityLogDto>>
+        GetRecentActivitiesAsync(int take = 10)
     {
         var date =
             DateTime.Now.ToString("yyyy-MM-dd");
@@ -41,29 +49,23 @@ public class LogService : ILogService
         {
             try
             {
-                var dto =
-                    new ActivityLogDto();
+                var dto = new ActivityLogDto();
 
-                var rawTime =
-                    line.Substring(0, 23);
+                var rawTime = line.Substring(0, 23);
 
-                dto.Time =
-                    DateTime.Parse(rawTime)
-                        .ToString("HH:mm:ss");
-                dto.Action =
-                    Extract(line, "Action='", "'");
+                dto.Time = DateTime.Parse(rawTime).ToString("HH:mm:ss");
 
-                dto.Entity =
-                    Extract(line, "Entity='", "'");
+                dto.Action =   Extract(line, "Action='", "'");
 
-                dto.EntityId =
-                    Extract(line, "EntityId='", "'");
+                dto.Entity = Extract(line, "Entity='", "'");
 
-                dto.User =
-                    Extract(line, "PerformedBy='", "'");
+                dto.EntityId = Extract(line, "EntityId='", "'");
 
-                dto.Description =
-                    ExtractToEnd(line, "Description='");
+                dto.UserId = Extract(line, "PerformedBy='", "'");
+
+                dto.User = dto.UserId;
+
+                dto.Description = ExtractToEnd(line, "Description='");
 
                 result.Add(dto);
             }
@@ -72,9 +74,44 @@ public class LogService : ILogService
                 // ignore broken line
             }
         }
+        var userIds = result
+                 .Select(x => x.UserId)
+                 .Where(x => !string.IsNullOrWhiteSpace(x) && x != "-")
+                 .Distinct()
+                 .ToList();
+
+        if (userIds.Count == 0)
+        {
+            return result;
+        }
+
+        var users = await _db.Users
+            .AsNoTracking()
+            .Where(x => userIds.Contains(x.UserId))
+            .Select(x => new
+            {
+                x.UserId,
+                x.Fullname
+            })
+            .ToDictionaryAsync(
+                x => x.UserId,
+                x => x.Fullname
+            );
+
+        foreach (var item in result)
+        {
+            if (users.TryGetValue(item.UserId, out var fullName))
+            {
+                item.User =
+                    string.IsNullOrWhiteSpace(fullName)
+                        ? item.UserId
+                        : fullName;
+            }
+        }
 
         return result;
     }
+
 
     private string Extract(
         string source,

@@ -18,10 +18,10 @@ public class LogsController : ControllerBase
     }
 
     [HttpGet("recent-activity")]
-    public IActionResult GetRecentActivity()
+    public async Task<IActionResult> GetRecentActivity()
     {
         var result =
-            _logService.GetRecentActivities(10);
+            await _logService.GetRecentActivitiesAsync(10);
 
         return Ok(result);
     }

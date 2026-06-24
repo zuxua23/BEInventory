@@ -346,7 +346,7 @@
             activityData.forEach(a => {
 
                 const action = String(a.action || "").toUpperCase();
-                const user = String(a.user || "").toUpperCase();
+                const userId = String(a.user || "").toUpperCase();
 
                 let actionClass = "dash-action-default";
 
@@ -360,7 +360,7 @@
                     actionClass = "dash-action-delete";
                 }
 
-                const userClass = user.startsWith("USR")
+                const userClass = userId.startsWith("USR")
                     ? "dash-user-normal"
                     : "dash-user-admin";
 
